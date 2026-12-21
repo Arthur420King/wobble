@@ -1,0 +1,16 @@
+{"ts": "2026-03-21T15:00:00Z", "actor": "agent", "event": "created", "detail": {"title": "Bakery weekend slump"}}
+{"ts": "2026-03-21T15:01:00Z", "actor": "agent", "event": "set", "detail": {"path": "perception.goal", "value": "Restore Saturday revenue to at least $1,200 for four weekends in a row."}}
+{"ts": "2026-03-21T15:02:00Z", "actor": "agent", "event": "set", "detail": {"path": "perception.success_test", "value": "Saturday gross revenue is at least $1,200 on four consecutive Saturdays on or before 2026-05-31."}}
+{"ts": "2026-03-21T15:03:00Z", "actor": "agent", "event": "set", "detail": {"path": "perception.priorities", "value": ["Saturday revenue", "keep food cost under 32%", "do not add paid ads yet"]}}
+{"ts": "2026-03-21T15:04:00Z", "actor": "agent", "event": "set", "detail": {"path": "perception.non_goals", "value": ["do not raise weekday staffing", "do not change the bread recipe this month"]}}
+{"ts": "2026-03-21T15:05:00Z", "actor": "agent", "event": "fact_added", "detail": {"id": "F1", "claim": "Saturday sales averaged $1,450 in January and $860 over the last three Saturdays.", "source": "fictional POS weekly export", "confidence": "high"}}
+{"ts": "2026-03-21T15:06:00Z", "actor": "agent", "event": "fact_added", "detail": {"id": "F2", "claim": "Door counts on those Saturdays were 140, 132, and 128, against a prior Saturday average of 190.", "source": "fictional door counter", "confidence": "medium"}}
+{"ts": "2026-03-21T15:07:00Z", "actor": "agent", "event": "fact_added", "detail": {"id": "F3", "claim": "A road closure started two blocks north of the shop on 2026-03-02.", "source": "fictional city notice", "confidence": "high"}}
+{"ts": "2026-03-21T15:08:00Z", "actor": "agent", "event": "fact_added", "detail": {"id": "F4", "claim": "Croissants still sell out by 10:30 on Saturday.", "source": "fictional baker log", "confidence": "medium"}}
+{"ts": "2026-03-21T15:09:00Z", "actor": "agent", "event": "unknown_added", "detail": {"id": "U1", "question": "Did Saturday regulars shift to Sunday?", "fills": "information"}}
+{"ts": "2026-03-21T15:10:00Z", "actor": "agent", "event": "set", "detail": {"path": "information.constraints", "value": ["One owner-operator", "No new equipment this quarter"]}}
+{"ts": "2026-03-21T15:11:00Z", "actor": "agent", "event": "set", "detail": {"path": "energy.resources", "value": ["Owner time on Saturday morning", "$15 petty cash", "Existing pickup list"]}}
+{"ts": "2026-03-21T15:12:00Z", "actor": "agent", "event": "option_added", "detail": {"id": "O1", "action": "Stand at the detour on Saturday from 8 to 11 with a sample tray and a sign.", "class": "write", "cost_usd": 15}}
+{"ts": "2026-03-21T15:13:00Z", "actor": "agent", "event": "option_added", "detail": {"id": "O2", "action": "Text the 80-person pickup list that the shop is open and how to walk around the closure.", "class": "external", "cost_usd": 0}}
+{"ts": "2026-03-21T15:14:00Z", "actor": "agent", "event": "next_set", "detail": {"option_id": "O1", "why": "A reversible $15 test while the closure is only two weeks old."}}
+{"ts": "2026-03-21T15:15:00Z", "actor": "agent", "event": "diagnosed", "detail": {"weakest": "perception", "move": "run the next action", "scores": {"perception": 5, "information": 5, "energy": 5}}}

@@ -1,0 +1,17 @@
+{"ts": "2026-03-20T15:00:00Z", "actor": "agent", "event": "created", "detail": {"title": "Family loan vs promo"}}
+{"ts": "2026-03-20T15:01:00Z", "actor": "agent", "event": "set", "detail": {"path": "perception.goal", "value": "Clear the 13% installment loan before the promotional rate ends, while keeping a $1,000 cash buffer."}}
+{"ts": "2026-03-20T15:02:00Z", "actor": "agent", "event": "set", "detail": {"path": "perception.success_test", "value": "Loan balance is $0 before 2026-09-01 and total interest paid is at most $400."}}
+{"ts": "2026-03-20T15:03:00Z", "actor": "agent", "event": "set", "detail": {"path": "perception.priorities", "value": ["do not miss a payment", "keep the $1,000 cash buffer", "avoid interest above 13%"]}}
+{"ts": "2026-03-20T15:04:00Z", "actor": "agent", "event": "set", "detail": {"path": "perception.non_goals", "value": ["do not open another credit line", "do not borrow from relatives"]}}
+{"ts": "2026-03-20T15:05:00Z", "actor": "agent", "event": "fact_added", "detail": {"id": "F1", "claim": "The installment loan APR is 13% and the balance is $4,800.", "source": "fictional loan statement dated 2026-03-01", "confidence": "high"}}
+{"ts": "2026-03-20T15:06:00Z", "actor": "agent", "event": "fact_added", "detail": {"id": "F2", "claim": "The card promo is 0% through 2026-08-31 and 24.99% after that.", "source": "fictional card agreement", "confidence": "high"}}
+{"ts": "2026-03-20T15:07:00Z", "actor": "agent", "event": "fact_added", "detail": {"id": "F3", "claim": "A promo mailer says the 0% period ends on 2026-11-30.", "source": "fictional promo mailer", "confidence": "medium"}}
+{"ts": "2026-03-20T15:08:00Z", "actor": "agent", "event": "fact_added", "detail": {"id": "F4", "claim": "The household can put $500 a month toward this debt.", "source": "fictional budget worksheet", "confidence": "medium"}}
+{"ts": "2026-03-20T15:09:00Z", "actor": "agent", "event": "unknown_added", "detail": {"id": "U1", "question": "What is the balance-transfer fee on the fictional card?", "fills": "information"}}
+{"ts": "2026-03-20T15:10:00Z", "actor": "agent", "event": "contra_added", "detail": {"id": "C1", "a": "F2: 0% promo ends 2026-08-31", "b": "F3: 0% promo ends 2026-11-30"}}
+{"ts": "2026-03-20T15:11:00Z", "actor": "agent", "event": "set", "detail": {"path": "information.constraints", "value": ["Keep a $1,000 cash buffer", "Fictional scenario, no real account"]}}
+{"ts": "2026-03-20T15:12:00Z", "actor": "agent", "event": "set", "detail": {"path": "energy.resources", "value": ["$500 monthly surplus", "Existing card with a promo", "Checking account"]}}
+{"ts": "2026-03-20T15:13:00Z", "actor": "agent", "event": "option_added", "detail": {"id": "O1", "action": "Pay $500 on the loan each month and leave the card unused.", "class": "write", "cost_usd": 0}}
+{"ts": "2026-03-20T15:14:00Z", "actor": "agent", "event": "option_added", "detail": {"id": "O2", "action": "Pay a $250 fee and transfer the $4,800 balance today.", "class": "spend", "cost_usd": 250}}
+{"ts": "2026-03-20T15:15:00Z", "actor": "agent", "event": "next_set", "detail": {"option_id": "O2", "why": "Stop the 13% interest immediately."}}
+{"ts": "2026-03-20T15:16:00Z", "actor": "agent", "event": "diagnosed", "detail": {"weakest": "information", "move": "resolve contradiction C1", "scores": {"perception": 5, "information": 4, "energy": 4}}}

@@ -1,0 +1,305 @@
+{
+  "id": "flaky-test-suite",
+  "title": "Flaky test suite",
+  "created": "2026-03-22T15:00:00Z",
+  "status": "open",
+  "perception": {
+    "goal": "Make the CI test job green on 20 consecutive runs on main.",
+    "success_test": "The primary CI job passes 20 consecutive runs on main by 2026-04-15, with zero retries.",
+    "priorities": [
+      "stop false failures",
+      "keep the suite under 8 minutes",
+      "do not delete coverage"
+    ],
+    "non_goals": [
+      "do not disable the failing tests",
+      "do not skip CI on main"
+    ]
+  },
+  "information": {
+    "facts": [
+      {
+        "id": "F1",
+        "claim": "Job test failed 7 of the last 30 runs on main, all in test_retry_timeout.",
+        "source": "fictional CI history export",
+        "confidence": "high",
+        "date": "2026-03-16"
+      },
+      {
+        "id": "F2",
+        "claim": "The failure is a TimeoutError after 2.0 seconds, and the test binds shared port 8765.",
+        "source": "fictional test file notes",
+        "confidence": "high",
+        "date": "2026-03-16"
+      },
+      {
+        "id": "F3",
+        "claim": "Two jobs sometimes start within the same minute on the same runner pool.",
+        "source": "fictional CI config notes",
+        "confidence": "medium",
+        "date": "2026-03-16"
+      },
+      {
+        "id": "F4",
+        "claim": "Median suite time is 6.5 minutes.",
+        "source": "fictional CI timing export",
+        "confidence": "high",
+        "date": "2026-03-16"
+      }
+    ],
+    "unknowns": [
+      {
+        "id": "U1",
+        "question": "Does the failure reproduce when the test binds port 0?",
+        "fills": "information"
+      }
+    ],
+    "contradictions": [],
+    "constraints": [
+      "Python 3.11",
+      "No new test dependencies",
+      "CI budget unchanged"
+    ]
+  },
+  "energy": {
+    "resources": [
+      "One afternoon of maintainer time",
+      "CI history export",
+      "Permission to edit the test"
+    ],
+    "options": [
+      {
+        "id": "O1",
+        "action": "Read the last 30 CI logs and tally how often port 8765 was already in use.",
+        "cost_usd": 0,
+        "time_hours": 1,
+        "risk": "low",
+        "reversible": true,
+        "class": "read"
+      },
+      {
+        "id": "O2",
+        "action": "Bind the test to port 0 and use the kernel-assigned port.",
+        "cost_usd": 0,
+        "time_hours": 2,
+        "risk": "low",
+        "reversible": true,
+        "class": "write"
+      }
+    ],
+    "next_action": {
+      "option_id": "O1",
+      "why": "Confirm the port-collision fact before editing the suite."
+    }
+  },
+  "diagnosis": {
+    "scores": {
+      "perception": 5,
+      "information": 5,
+      "energy": 5
+    },
+    "evidence": {
+      "perception": [
+        "PASS goal-present: goal is set",
+        "PASS success-test-present: success_test is set",
+        "PASS success-test-measurable: success_test has a number, date, threshold, or yes/no test",
+        "PASS priorities: at least one priority",
+        "PASS non-goals: at least one non-goal"
+      ],
+      "information": [
+        "PASS three-facts: 4 facts",
+        "PASS sourced: 4/4 facts have source and confidence",
+        "PASS no-inferred-high: no inferred fact is labelled high",
+        "PASS no-open-contradiction: no open contradictions",
+        "PASS unknowns-not-blocking: unknowns are tracked"
+      ],
+      "energy": [
+        "PASS two-options: 2 options",
+        "PASS options-complete: every option has cost, time, risk, reversible, and class",
+        "PASS next-set: next action is O1",
+        "PASS next-in-policy: next action class is allowed",
+        "PASS next-within-budget: cost $0.00 <= remaining $100.00"
+      ]
+    },
+    "weakest": "perception",
+    "move": "run the next action"
+  },
+  "history": [
+    {
+      "ts": "2026-03-22T15:00:00Z",
+      "actor": "agent",
+      "event": "created",
+      "detail": {
+        "title": "Flaky test suite"
+      }
+    },
+    {
+      "ts": "2026-03-22T15:01:00Z",
+      "actor": "agent",
+      "event": "set",
+      "detail": {
+        "path": "perception.goal",
+        "value": "Make the CI test job green on 20 consecutive runs on main."
+      }
+    },
+    {
+      "ts": "2026-03-22T15:02:00Z",
+      "actor": "agent",
+      "event": "set",
+      "detail": {
+        "path": "perception.success_test",
+        "value": "The primary CI job passes 20 consecutive runs on main by 2026-04-15, with zero retries."
+      }
+    },
+    {
+      "ts": "2026-03-22T15:03:00Z",
+      "actor": "agent",
+      "event": "set",
+      "detail": {
+        "path": "perception.priorities",
+        "value": [
+          "stop false failures",
+          "keep the suite under 8 minutes",
+          "do not delete coverage"
+        ]
+      }
+    },
+    {
+      "ts": "2026-03-22T15:04:00Z",
+      "actor": "agent",
+      "event": "set",
+      "detail": {
+        "path": "perception.non_goals",
+        "value": [
+          "do not disable the failing tests",
+          "do not skip CI on main"
+        ]
+      }
+    },
+    {
+      "ts": "2026-03-22T15:05:00Z",
+      "actor": "agent",
+      "event": "fact_added",
+      "detail": {
+        "id": "F1",
+        "claim": "Job test failed 7 of the last 30 runs on main, all in test_retry_timeout.",
+        "source": "fictional CI history export",
+        "confidence": "high"
+      }
+    },
+    {
+      "ts": "2026-03-22T15:06:00Z",
+      "actor": "agent",
+      "event": "fact_added",
+      "detail": {
+        "id": "F2",
+        "claim": "The failure is a TimeoutError after 2.0 seconds, and the test binds shared port 8765.",
+        "source": "fictional test file notes",
+        "confidence": "high"
+      }
+    },
+    {
+      "ts": "2026-03-22T15:07:00Z",
+      "actor": "agent",
+      "event": "fact_added",
+      "detail": {
+        "id": "F3",
+        "claim": "Two jobs sometimes start within the same minute on the same runner pool.",
+        "source": "fictional CI config notes",
+        "confidence": "medium"
+      }
+    },
+    {
+      "ts": "2026-03-22T15:08:00Z",
+      "actor": "agent",
+      "event": "fact_added",
+      "detail": {
+        "id": "F4",
+        "claim": "Median suite time is 6.5 minutes.",
+        "source": "fictional CI timing export",
+        "confidence": "high"
+      }
+    },
+    {
+      "ts": "2026-03-22T15:09:00Z",
+      "actor": "agent",
+      "event": "unknown_added",
+      "detail": {
+        "id": "U1",
+        "question": "Does the failure reproduce when the test binds port 0?",
+        "fills": "information"
+      }
+    },
+    {
+      "ts": "2026-03-22T15:10:00Z",
+      "actor": "agent",
+      "event": "set",
+      "detail": {
+        "path": "information.constraints",
+        "value": [
+          "Python 3.11",
+          "No new test dependencies",
+          "CI budget unchanged"
+        ]
+      }
+    },
+    {
+      "ts": "2026-03-22T15:11:00Z",
+      "actor": "agent",
+      "event": "set",
+      "detail": {
+        "path": "energy.resources",
+        "value": [
+          "One afternoon of maintainer time",
+          "CI history export",
+          "Permission to edit the test"
+        ]
+      }
+    },
+    {
+      "ts": "2026-03-22T15:12:00Z",
+      "actor": "agent",
+      "event": "option_added",
+      "detail": {
+        "id": "O1",
+        "action": "Read the last 30 CI logs and tally how often port 8765 was already in use.",
+        "class": "read",
+        "cost_usd": 0
+      }
+    },
+    {
+      "ts": "2026-03-22T15:13:00Z",
+      "actor": "agent",
+      "event": "option_added",
+      "detail": {
+        "id": "O2",
+        "action": "Bind the test to port 0 and use the kernel-assigned port.",
+        "class": "write",
+        "cost_usd": 0
+      }
+    },
+    {
+      "ts": "2026-03-22T15:14:00Z",
+      "actor": "agent",
+      "event": "next_set",
+      "detail": {
+        "option_id": "O1",
+        "why": "Confirm the port-collision fact before editing the suite."
+      }
+    },
+    {
+      "ts": "2026-03-22T15:15:00Z",
+      "actor": "agent",
+      "event": "diagnosed",
+      "detail": {
+        "weakest": "perception",
+        "move": "run the next action",
+        "scores": {
+          "perception": 5,
+          "information": 5,
+          "energy": 5
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{"id": "U01", "domain": "personal", "statement": "A commuter wants to catch the 8:10 bus but leaves the house about five minutes late on most weekdays."}
+{"id": "U02", "domain": "financial", "statement": "A household pays $12 a month for a video service nobody in the home has opened in three months."}
+{"id": "U03", "domain": "technical", "statement": "A data cleanup script takes 40 minutes and needs to finish in under 5 minutes before Friday's demo."}
+{"id": "U04", "domain": "social", "statement": "Two roommates stopped following their chore chart and the kitchen sink is full every night."}
+{"id": "U05", "domain": "health", "statement": "A person wants a one-page log of sleep, caffeine, and afternoon energy to take to a clinician. The task is the log, not a diagnosis."}
+{"id": "U06", "domain": "civic", "statement": "A block club wants a faded crosswalk repainted before the school year starts on September 2."}
+{"id": "U07", "domain": "creative", "statement": "A writer has 12 unfinished pages of a story and a reading on Sunday evening."}
+{"id": "U08", "domain": "ethical", "statement": "A club treasurer sees that a member was reimbursed twice for the same $40 receipt and must decide what to say at Thursday's meeting."}
+{"id": "U09", "domain": "ill-posed", "statement": "Make the purple number taste quieter before the backwards umbrella pays the rent."}
+{"id": "U10", "domain": "education", "statement": "A student scored 62 on a practice quiz and wants an 80 or better on the March 1 quiz."}
+{"id": "U11", "domain": "operations", "statement": "A weekend market stall sells out of jam by noon and has no written count of how many jars people asked for after that."}
+{"id": "U12", "domain": "housing", "statement": "A tenant has three unanswered written repair requests for a leaking sink and wants a clear record before choosing a next step."}
+{"id": "U13", "domain": "environment", "statement": "A community garden waters on a fixed schedule even on days when the rain gauge already shows half an inch."}
+{"id": "U14", "domain": "product", "statement": "A four-step signup flow loses most people on step 2, and the team does not know which field they abandon."}
+{"id": "U15", "domain": "time", "statement": "A volunteer has three free hours this week and five open promises, and keeps saying yes to a sixth."}
+{"id": "U16", "domain": "career", "statement": "An employee is deciding whether to apply for an internal transfer this quarter or wait until the spring review."}
+{"id": "U17", "domain": "communication", "statement": "A team re-argues the same feature name in chat every week and has no written decision."}
+{"id": "U18", "domain": "logistics", "statement": "Twelve people are invited to a picnic on Saturday and nobody has a headcount or a rain plan."}
+{"id": "U19", "domain": "measurement", "statement": "Two rulers in a student lab give plant heights that differ by about a centimeter, and the chart needs one number."}
+{"id": "U20", "domain": "safety", "statement": "A studio kiln was left on overnight twice this month, and the last person out has no checklist."}
