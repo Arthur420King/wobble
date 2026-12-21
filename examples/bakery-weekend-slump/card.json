@@ -120,7 +120,7 @@
         "PASS next-within-budget: cost $15.00 <= remaining $100.00"
       ]
     },
-    "weakest": "perception",
+    "weakest": null,
     "move": "run the next action"
   },
   "history": [
@@ -290,7 +290,7 @@
       "actor": "agent",
       "event": "diagnosed",
       "detail": {
-        "weakest": "perception",
+        "weakest": null,
         "move": "run the next action",
         "scores": {
           "perception": 5,

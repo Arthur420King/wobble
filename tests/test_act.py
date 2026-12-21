@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from pie.ledger import executed_spend, read_events
-from tests.support import invoke, invoke_json, new_id, write_policy
+from tests.support import invoke, invoke_json, new_id, strong_card, write_policy
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -23,6 +23,14 @@ def _add_option(
     risk: str = "low",
     reversible: str = "true",
 ) -> None:
+    code, _, err = invoke(
+        root,
+        "set",
+        problem_id,
+        "perception.success_test",
+        "Count is at least 1 by 2026-04-01",
+    )
+    assert code == 0, err
     code, _, err = invoke(
         root,
         "option",
@@ -244,8 +252,44 @@ def test_approve_on_real_tty(tmp_path: Path) -> None:
     assert executed_spend(events) == 10
 
 
+def test_warning_does_not_block_act(tmp_path: Path) -> None:
+    problem_id = strong_card(tmp_path, "Warning stays open")
+    code, _, err = invoke(tmp_path, "contra", "add", problem_id, "--a", "August", "--b", "November")
+    assert code == 0, err
+    code, payload, err = invoke_json(tmp_path, "act", problem_id, "--option", "O1")
+    assert code == 0, err
+    assert payload["status"] == "EXECUTED"
+    assert payload["layer"] == "policy"
+
+
+def test_lint_error_blocks_act(tmp_path: Path) -> None:
+    problem_id = strong_card(tmp_path, "Lint blocks act")
+    code, _, err = invoke(tmp_path, "set", problem_id, "perception.success_test", "be better")
+    assert code == 0, err
+    code, payload, err = invoke_json(tmp_path, "act", problem_id, "--option", "O1")
+    assert code == 1, err
+    assert payload["status"] == "REFUSED"
+    assert any(item["code"] == "unmeasurable-success-test" for item in payload["error_ids"])
+    events = read_events(tmp_path, problem_id)
+    assert any(event["event"] == "REFUSED" for event in events)
+    assert not any(event["event"] == "EXECUTED" for event in events)
+
+
 def test_unknown_option_and_request(tmp_path: Path) -> None:
     problem_id = new_id(tmp_path, "Missing ids")
+    code, payload, err = invoke_json(tmp_path, "act", problem_id, "--option", "O1")
+    assert code == 1, err
+    assert payload["status"] == "REFUSED"
+    assert payload["layer"] == "policy"
+    assert any(item["code"] == "unmeasurable-success-test" for item in payload["error_ids"])
+    code, _, err = invoke(
+        tmp_path,
+        "set",
+        problem_id,
+        "perception.success_test",
+        "Count is at least 1 by 2026-04-01",
+    )
+    assert code == 0, err
     code, _, err = invoke(tmp_path, "act", problem_id, "--option", "O1")
     assert code == 1
     assert "unknown option" in err

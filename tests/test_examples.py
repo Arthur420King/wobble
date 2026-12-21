@@ -6,6 +6,7 @@ import json
 import shutil
 from pathlib import Path
 
+from pie.ledger import read_events
 from tests.support import invoke, invoke_json
 
 REPO = Path(__file__).resolve().parents[1]
@@ -33,11 +34,33 @@ def test_family_example_planted_defects(tmp_path: Path) -> None:
         "energy": 4,
     }
     code, denied, _ = invoke_json(tmp_path, "act", "family-loan-vs-promo", "--option", "O2")
-    assert code == 2
-    assert denied["reason"] == "over total budget"
+    assert code == 1
+    assert denied["status"] == "REFUSED"
+    assert denied["layer"] == "policy"
+    assert any(
+        item["id"] == "O2" and item["code"] == "next-action-budget" for item in denied["error_ids"]
+    )
+    code, also_refused, _ = invoke_json(tmp_path, "act", "family-loan-vs-promo", "--option", "O1")
+    assert code == 1
+    assert also_refused["status"] == "REFUSED"
+    assert any(event["event"] == "REFUSED" for event in read_events(tmp_path, "family-loan-vs-promo"))
+    code, _, err = invoke(
+        tmp_path,
+        "next",
+        "family-loan-vs-promo",
+        "O1",
+        "--why",
+        "Pay monthly until the fee is a sourced fact",
+    )
+    assert code == 0, err
     code, allowed, err = invoke_json(tmp_path, "act", "family-loan-vs-promo", "--option", "O1")
     assert code == 0, err
     assert allowed["status"] == "EXECUTED"
+    assert allowed["layer"] == "policy"
+    code, budget, _ = invoke_json(tmp_path, "act", "family-loan-vs-promo", "--option", "O2")
+    assert code == 2
+    assert budget["reason"] == "over total budget"
+    assert budget["layer"] == "policy"
     code, _, err = invoke(tmp_path, "export", "family-loan-vs-promo")
     assert code == 0, err
     report = (tmp_path / "problems" / "family-loan-vs-promo" / "report.md").read_text(encoding="utf-8")
@@ -58,7 +81,7 @@ def test_bakery_and_flaky_examples_pass(tmp_path: Path) -> None:
             "information": 5,
             "energy": 5,
         }
-        assert payload["diagnosis"]["weakest"] == "perception"
+        assert payload["diagnosis"]["weakest"] is None
         assert payload["diagnosis"]["move"] == "run the next action"
         code, acted, err = invoke_json(tmp_path, "act", problem_id, "--option", "O1")
         assert code == 0, err

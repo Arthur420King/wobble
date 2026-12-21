@@ -49,6 +49,8 @@ def _facts(card: dict[str, Any]) -> list[Finding]:
                 Finding("ERROR", "information.facts", "fact-missing-source", "fact is not an object")
             )
             continue
+        if fact.get("status") == "superseded":
+            continue
         fact_id = str(fact.get("id") or "fact")
         source = str(fact.get("source") or "").strip()
         confidence = str(fact.get("confidence") or "").strip().lower()

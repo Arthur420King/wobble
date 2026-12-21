@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
 import re
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -71,12 +73,28 @@ def blank_card(problem_id: str, title: str, created: str) -> dict[str, Any]:
 
 
 def save_card(root: Path, card: dict[str, Any]) -> None:
+    """Write card.json by replacing a temp file in the same directory.
+
+    ``os.replace`` is atomic on the same filesystem, so a reader never sees a
+    half-written card.
+    """
     path = card_path(root, card["id"])
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = json.dumps(card, indent=2, ensure_ascii=False) + "\n"
-    temporary = path.with_suffix(".json.tmp")
-    temporary.write_text(payload, encoding="utf-8")
-    temporary.replace(path)
+    fd, tmp_name = tempfile.mkstemp(prefix=".card.", suffix=".tmp", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(payload)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.chmod(tmp_name, 0o644)
+        os.replace(tmp_name, path)
+    except Exception:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
 
 
 def load_card(root: Path, problem_id: str) -> dict[str, Any]:
@@ -114,8 +132,18 @@ def create_problem(root: Path, title: str, actor: str) -> dict[str, Any]:
     return card
 
 
-def set_field(root: Path, problem_id: str, path: str, raw_value: str, actor: str) -> dict[str, Any]:
+def set_field(
+    root: Path,
+    problem_id: str,
+    path: str,
+    raw_value: str,
+    actor: str,
+    supersede: bool = False,
+) -> dict[str, Any]:
     card = load_card(root, problem_id)
+    fact_match = _FACT_PATH.match(path)
+    if supersede and not (fact_match and fact_match.group(2) == "claim"):
+        raise PieError("--supersede applies only to a fact claim", 2)
     if path in _STRING_PATHS:
         if path == "status" and raw_value not in STATUS_VALUES:
             allowed = ", ".join(STATUS_VALUES)
@@ -130,9 +158,10 @@ def set_field(root: Path, problem_id: str, path: str, raw_value: str, actor: str
         _record(root, card, actor, "set", {"path": path, "value": value})
         save_card(root, card)
         return card
-    fact_match = _FACT_PATH.match(path)
     if fact_match:
-        return _set_fact_field(root, card, fact_match.group(1), fact_match.group(2), raw_value, actor)
+        return _set_fact_field(
+            root, card, fact_match.group(1), fact_match.group(2), raw_value, actor, supersede
+        )
     contra_match = _CONTRA_PATH.match(path)
     if contra_match:
         return _set_contra_field(
@@ -259,6 +288,7 @@ def add_option(
     reversible: bool,
     klass: str,
     actor: str,
+    command: list[str] | None = None,
 ) -> dict[str, Any]:
     action = action.strip()
     risk = risk.strip().lower()
@@ -283,13 +313,18 @@ def add_option(
         "reversible": reversible,
         "class": klass,
     }
+    if command is not None:
+        option["command"] = _validate_command(command)
     card["energy"]["options"].append(option)
+    detail = {"id": option["id"], "action": action, "class": klass, "cost_usd": option["cost_usd"]}
+    if command is not None:
+        detail["command"] = option["command"]
     _record(
         root,
         card,
         actor,
         "option_added",
-        {"id": option["id"], "action": action, "class": klass, "cost_usd": option["cost_usd"]},
+        detail,
     )
     save_card(root, card)
     return card
@@ -313,6 +348,36 @@ def record(root: Path, card: dict[str, Any], actor: str, event: str, detail: Any
 
 def is_number(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def is_superseded(fact: dict[str, Any]) -> bool:
+    return fact.get("status") == "superseded"
+
+
+def active_facts(card: dict[str, Any]) -> list[dict[str, Any]]:
+    """Facts that still count. Superseded facts stay on the card as memory."""
+    return [
+        fact
+        for fact in card.get("information", {}).get("facts", [])
+        if isinstance(fact, dict) and not is_superseded(fact)
+    ]
+
+
+def weakest_text(diagnosis: Any) -> str:
+    if not isinstance(diagnosis, dict):
+        return "-"
+    weakest = diagnosis.get("weakest")
+    if weakest is None:
+        return "null"
+    return str(weakest)
+
+
+def parse_command_json(raw: str) -> list[str]:
+    try:
+        value = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise PieError(f"--command-json must be a JSON list of strings: {exc.msg}", 1) from exc
+    return _validate_command(value)
 
 
 def fact_is_sourced(fact: dict[str, Any]) -> bool:
@@ -366,6 +431,8 @@ def option_is_complete(option: dict[str, Any]) -> bool:
     if not isinstance(option.get("reversible"), bool):
         return False
     if option.get("class") not in CLASS_VALUES:
+        return False
+    if "command" in option and _command_error(option.get("command")):
         return False
     return True
 
@@ -433,9 +500,8 @@ def unique_slug(root: Path, title: str) -> str:
 
 def format_text(card: dict[str, Any]) -> str:
     diagnosis = card.get("diagnosis") or {}
-    weakest = diagnosis.get("weakest") or "-"
     lines = [
-        f"{card['id']}  [{card['status']}]  weakest={weakest}",
+        f"{card['id']}  [{card['status']}]  weakest={weakest_text(card.get('diagnosis'))}",
         card["title"],
         "",
         "PERCEPTION",
@@ -449,8 +515,11 @@ def format_text(card: dict[str, Any]) -> str:
     facts = card["information"]["facts"]
     lines.append("  facts:" if facts else "  facts: (none)")
     for fact in facts:
+        marker = ""
+        if fact.get("status") == "superseded":
+            marker = f" [superseded by {fact.get('superseded_by')}]"
         lines.append(
-            f"    {fact['id']} ({fact.get('confidence')}) {fact.get('claim')} — {fact.get('source')}"
+            f"    {fact['id']} ({fact.get('confidence')}) {fact.get('claim')} — {fact.get('source')}{marker}"
         )
     unknowns = card["information"]["unknowns"]
     lines.append("  unknowns:" if unknowns else "  unknowns: (none)")
@@ -467,8 +536,12 @@ def format_text(card: dict[str, Any]) -> str:
     options = card["energy"]["options"]
     lines.append("  options:" if options else "  options: (none)")
     for option in options:
+        command = option.get("command")
+        extra = ""
+        if isinstance(command, list) and command:
+            extra = " :: " + " ".join(str(part) for part in command)
         lines.append(
-            "    {id} [{klass}] ${cost} / {hours}h risk={risk} reversible={rev} {action}".format(
+            "    {id} [{klass}] ${cost} / {hours}h risk={risk} reversible={rev} {action}{extra}".format(
                 id=option.get("id"),
                 klass=option.get("class"),
                 cost=option.get("cost_usd"),
@@ -476,6 +549,7 @@ def format_text(card: dict[str, Any]) -> str:
                 risk=option.get("risk"),
                 rev=option.get("reversible"),
                 action=option.get("action"),
+                extra=extra,
             )
         )
     nxt = card["energy"]["next_action"]
@@ -494,7 +568,7 @@ def format_text(card: dict[str, Any]) -> str:
                 e=scores.get("energy"),
             )
         )
-        lines.append(f"  weakest: {diagnosis.get('weakest')}")
+        lines.append(f"  weakest: {weakest_text(diagnosis)}")
         lines.append(f"  move: {diagnosis.get('move')}")
     else:
         lines.append("  (not diagnosed)")
@@ -522,9 +596,12 @@ def format_markdown(card: dict[str, Any]) -> str:
         "",
     ]
     for fact in card["information"]["facts"]:
+        marker = ""
+        if fact.get("status") == "superseded":
+            marker = f" [superseded by {fact.get('superseded_by')}]"
         lines.append(
             f"- `{fact['id']}` ({fact.get('confidence')}, {fact.get('date')}): {fact.get('claim')} "
-            f"(source: {fact.get('source')})"
+            f"(source: {fact.get('source')}){marker}"
         )
     if not card["information"]["facts"]:
         lines.append("- facts: (none)")
@@ -538,10 +615,14 @@ def format_markdown(card: dict[str, Any]) -> str:
     lines.extend(["", "## Energy", ""])
     lines.append(f"- resources: {_join(card['energy']['resources'])}")
     for option in card["energy"]["options"]:
+        command = option.get("command")
+        command_text = ""
+        if isinstance(command, list) and command:
+            command_text = " command: `" + " ".join(str(part) for part in command) + "`"
         lines.append(
             f"- `{option.get('id')}` ({option.get('class')}, ${option.get('cost_usd')}, "
             f"{option.get('time_hours')}h, {option.get('risk')}, reversible={option.get('reversible')}): "
-            f"{option.get('action')}"
+            f"{option.get('action')}{command_text}"
         )
     nxt = card["energy"]["next_action"]
     if nxt:
@@ -555,7 +636,7 @@ def format_markdown(card: dict[str, Any]) -> str:
             f"- scores: perception {scores.get('perception')}, "
             f"information {scores.get('information')}, energy {scores.get('energy')}"
         )
-        lines.append(f"- weakest: {diagnosis.get('weakest')}")
+        lines.append(f"- weakest: {weakest_text(diagnosis)}")
         lines.append(f"- move: {diagnosis.get('move')}")
     else:
         lines.append("- (not diagnosed)")
@@ -592,7 +673,11 @@ def format_report(
         lines.append("No next action is set.")
     lines.extend(["", "## Confidence and gaps", ""])
     counts = {name: 0 for name in CONFIDENCE_VALUES}
+    superseded = []
     for fact in card["information"]["facts"]:
+        if fact.get("status") == "superseded":
+            superseded.append(fact)
+            continue
         label = str(fact.get("confidence") or "")
         if label in counts:
             counts[label] += 1
@@ -603,6 +688,13 @@ def format_report(
         + ", ".join(f"{name} {counts.get(name, 0)}" for name in CONFIDENCE_VALUES)
         + "."
     )
+    if superseded:
+        lines.append("")
+        lines.append("Superseded facts:")
+        for fact in superseded:
+            lines.append(
+                f"- `{fact.get('id')}` superseded by `{fact.get('superseded_by')}`: {fact.get('claim')}"
+            )
     lines.append("")
     unknowns = card["information"]["unknowns"]
     if unknowns:
@@ -652,27 +744,83 @@ def _set_fact_field(
     field: str,
     raw_value: str,
     actor: str,
+    supersede: bool = False,
 ) -> dict[str, Any]:
     fact = find_by_id(card["information"]["facts"], fact_id, "fact")
+    if field == "claim":
+        if not raw_value.strip():
+            raise PieError("claim is required", 1)
+        if not supersede:
+            raise PieError(
+                f"refusing to overwrite fact {fact_id} claim; "
+                "pass --supersede to keep it and add a corrected fact",
+                1,
+            )
+        return _supersede_fact(root, card, fact, raw_value, actor)
     if field == "confidence" and raw_value.strip().lower() not in CONFIDENCE_VALUES:
         raise PieError(f"confidence must be one of {', '.join(CONFIDENCE_VALUES)}", 1)
-    if field in {"claim", "source", "date"} and not raw_value.strip():
+    if field in {"source", "date"} and not raw_value.strip():
         raise PieError(f"{field} is required", 1)
     new_value = raw_value.strip().lower() if field == "confidence" else raw_value
-    old_value = fact.get(field)
     fact[field] = new_value
-    if field == "claim" and new_value != old_value:
-        _record(
-            root,
-            card,
-            actor,
-            "fact_overwritten",
-            {"id": fact_id, "old": old_value, "new": new_value},
-        )
-    else:
-        _record(root, card, actor, "set", {"path": f"information.facts.{fact_id}.{field}", "value": new_value})
+    _record(root, card, actor, "set", {"path": f"information.facts.{fact_id}.{field}", "value": new_value})
     save_card(root, card)
     return card
+
+
+def _supersede_fact(
+    root: Path,
+    card: dict[str, Any],
+    fact: dict[str, Any],
+    new_claim: str,
+    actor: str,
+) -> dict[str, Any]:
+    if fact.get("status") == "superseded":
+        pointer = fact.get("superseded_by") or "a newer fact"
+        raise PieError(f"fact {fact['id']} is already superseded by {pointer}", 1)
+    old_claim = fact.get("claim")
+    if new_claim == old_claim:
+        raise PieError("claim is unchanged", 1)
+    new_id = next_id(card["information"]["facts"], "F")
+    new_fact = {
+        "id": new_id,
+        "claim": new_claim,
+        "source": fact.get("source") or "",
+        "confidence": fact.get("confidence") or "",
+        "date": fact.get("date") or today(),
+    }
+    fact["status"] = "superseded"
+    fact["superseded_by"] = new_id
+    card["information"]["facts"].append(new_fact)
+    _record(
+        root,
+        card,
+        actor,
+        "fact_superseded",
+        {
+            "id": fact["id"],
+            "superseded_by": new_id,
+            "old_claim": old_claim,
+            "new_claim": new_claim,
+        },
+    )
+    save_card(root, card)
+    return card
+
+
+def _command_error(command: Any) -> str | None:
+    if not isinstance(command, list) or not command:
+        return "command must be a non-empty list of strings"
+    if not all(isinstance(item, str) and item for item in command):
+        return "command must be a non-empty list of strings"
+    return None
+
+
+def _validate_command(command: Any) -> list[str]:
+    message = _command_error(command)
+    if message:
+        raise PieError(message, 1)
+    return list(command)
 
 
 def _set_contra_field(

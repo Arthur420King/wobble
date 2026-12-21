@@ -13,4 +13,4 @@
 {"ts": "2026-03-22T15:12:00Z", "actor": "agent", "event": "option_added", "detail": {"id": "O1", "action": "Read the last 30 CI logs and tally how often port 8765 was already in use.", "class": "read", "cost_usd": 0}}
 {"ts": "2026-03-22T15:13:00Z", "actor": "agent", "event": "option_added", "detail": {"id": "O2", "action": "Bind the test to port 0 and use the kernel-assigned port.", "class": "write", "cost_usd": 0}}
 {"ts": "2026-03-22T15:14:00Z", "actor": "agent", "event": "next_set", "detail": {"option_id": "O1", "why": "Confirm the port-collision fact before editing the suite."}}
-{"ts": "2026-03-22T15:15:00Z", "actor": "agent", "event": "diagnosed", "detail": {"weakest": "perception", "move": "run the next action", "scores": {"perception": 5, "information": 5, "energy": 5}}}
+{"ts": "2026-03-22T15:15:00Z", "actor": "agent", "event": "diagnosed", "detail": {"weakest": null, "move": "run the next action", "scores": {"perception": 5, "information": 5, "energy": 5}}}

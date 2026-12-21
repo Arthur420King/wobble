@@ -56,8 +56,12 @@ def test_lint_inferred_high(tmp_path: Path) -> None:
     )
 
 
-def test_lint_fact_overwrite(tmp_path: Path) -> None:
+def test_set_fact_claim_is_refused(tmp_path: Path) -> None:
     problem_id = strong_card(tmp_path, "Overwrite fact")
+    card = load_card(tmp_path, problem_id)
+    original = card["information"]["facts"][0]["claim"]
+    ledger = tmp_path / "problems" / problem_id / "ledger.jsonl"
+    before = ledger.read_bytes()
     code, _, err = invoke(
         tmp_path,
         "set",
@@ -65,7 +69,74 @@ def test_lint_fact_overwrite(tmp_path: Path) -> None:
         "information.facts.F1.claim",
         "The APR is 31 percent",
     )
+    assert code == 1
+    assert "supersede" in err
+    assert load_card(tmp_path, problem_id)["information"]["facts"][0]["claim"] == original
+    assert ledger.read_bytes() == before
+    code, payload, _ = invoke_json(tmp_path, "lint", problem_id)
+    assert code == 0
+    assert "contradiction-overwritten" not in _codes(payload)
+
+
+def test_supersede_keeps_the_old_fact(tmp_path: Path) -> None:
+    problem_id = strong_card(tmp_path, "Supersede fact")
+    original = load_card(tmp_path, problem_id)["information"]["facts"][0]["claim"]
+    code, payload, err = invoke_json(
+        tmp_path,
+        "set",
+        problem_id,
+        "information.facts.F1.claim",
+        "The corrected count is 4",
+        "--supersede",
+    )
     assert code == 0, err
+    assert payload["superseded"] == "F1"
+    assert payload["fact"]["id"] == "F4"
+    assert payload["fact"]["claim"] == "The corrected count is 4"
+    card = load_card(tmp_path, problem_id)
+    old = card["information"]["facts"][0]
+    assert old["id"] == "F1"
+    assert old["claim"] == original
+    assert old["status"] == "superseded"
+    assert old["superseded_by"] == "F4"
+    new = card["information"]["facts"][-1]
+    assert new["id"] == "F4"
+    assert new["claim"] == "The corrected count is 4"
+    assert new["source"] == "fictional source 0"
+    assert "status" not in new
+    events = [event["event"] for event in card["history"]]
+    assert "fact_superseded" in events
+    assert "fact_overwritten" not in events
+    code, lint_payload, _ = invoke_json(tmp_path, "lint", problem_id)
+    assert code == 0
+    assert "contradiction-overwritten" not in _codes(lint_payload)
+    code, _, err = invoke(
+        tmp_path,
+        "set",
+        problem_id,
+        "information.facts.F1.claim",
+        "A second correction",
+        "--supersede",
+    )
+    assert code == 1
+    assert "already superseded" in err
+    code, _, err = invoke(tmp_path, "set", problem_id, "perception.goal", "Other", "--supersede")
+    assert code == 2
+    assert "--supersede applies only to a fact claim" in err
+
+
+def test_lint_flags_historical_fact_overwrite(tmp_path: Path) -> None:
+    problem_id = strong_card(tmp_path, "Historical overwrite")
+    card = load_card(tmp_path, problem_id)
+    card["history"].append(
+        {
+            "ts": "2026-03-20T15:00:00Z",
+            "actor": "agent",
+            "event": "fact_overwritten",
+            "detail": {"id": "F1", "old": "a", "new": "b"},
+        }
+    )
+    save_card(tmp_path, card)
     code, payload, _ = invoke_json(tmp_path, "lint", problem_id)
     assert code == 1
     assert any(

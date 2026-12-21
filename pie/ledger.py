@@ -1,12 +1,15 @@
 """Append-only JSONL ledger for one problem card.
 
 Lines are only ever appended. Do not open the ledger with mode ``w`` or
-rewrite earlier lines.
+rewrite earlier lines. Appends take an exclusive ``fcntl.flock`` so two
+processes cannot interleave a line.
 """
 
 from __future__ import annotations
 
+import fcntl
 import json
+import os
 import re
 from datetime import datetime, timezone
 from pathlib import Path
@@ -55,9 +58,15 @@ def append_event(
         "event": event,
         "detail": detail,
     }
-    line = json.dumps(record, ensure_ascii=False)
+    line = json.dumps(record, ensure_ascii=False) + "\n"
     with path.open("a", encoding="utf-8") as handle:
-        handle.write(line + "\n")
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        try:
+            handle.write(line)
+            handle.flush()
+            os.fsync(handle.fileno())
+        finally:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
     return record
 
 
@@ -66,7 +75,12 @@ def read_events(root: Path, problem_id: str) -> list[dict[str, Any]]:
     if not path.exists():
         return []
     events: list[dict[str, Any]] = []
-    text = path.read_text(encoding="utf-8")
+    with path.open("r", encoding="utf-8") as handle:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_SH)
+        try:
+            text = handle.read()
+        finally:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
     for line_no, line in enumerate(text.splitlines(), 1):
         if not line.strip():
             continue
@@ -83,7 +97,7 @@ def read_events(root: Path, problem_id: str) -> list[dict[str, Any]]:
 def executed_spend(events: list[dict[str, Any]]) -> float:
     total = 0.0
     for event in events:
-        if event.get("event") != "EXECUTED":
+        if event.get("event") not in {"EXECUTED", "EXECUTED_IN_SANDBOX"}:
             continue
         detail = event.get("detail") or {}
         if not isinstance(detail, dict):

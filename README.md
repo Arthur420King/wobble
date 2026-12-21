@@ -27,11 +27,15 @@ python3 -m pie next decide-the-saturday-sample O1 --why "Read the totals before 
 python3 -m pie diagnose decide-the-saturday-sample
 python3 -m pie lint decide-the-saturday-sample
 python3 -m pie act decide-the-saturday-sample --option O1
+export PIE_SANDBOX=pie-quickstart
+export OPENSHELL_BIN="$PWD/scripts/fake_openshell.sh"
+python3 -m pie option add decide-the-saturday-sample --action "GET the fictional health page" --cost 0 --hours 1 --risk low --reversible true --class read --command-json '["curl","-sS","-X","GET","https://api.example.test/health"]'
+python3 -m pie act decide-the-saturday-sample --option O3 --run
 python3 -m pie loop decide-the-saturday-sample --result "The four Saturday totals were written down" --source "owner note" --confidence medium
 python3 -m pie export decide-the-saturday-sample
 ```
 
-Cards land in `./problems/<id>/`. `diagnose` prints a 0–5 score for each part, the weakest part, and one move. When every part scores 5, the tie breaks to Perception and the move is `run the next action`. `lint` prints `ok` when there is no error. `act` prints `EXECUTED O1` and writes a ledger line. It still does not do the real-world step. `loop` stores what happened as a fact and diagnoses again. `export` writes `problems/<id>/report.md`.
+Cards land in `./problems/<id>/`. `diagnose` prints a 0–5 score for each part, the weakest part, and one move. When every part scores 5, `weakest` is null and the move is `run the next action`. Otherwise the lowest score wins, and ties break Perception, then Information, then Energy. `lint` prints `ok` when there is no error. `act` runs lint first. A lint error refuses the action (exit 1, ledger `REFUSED`). Warnings do not block. `act` without `--run` prints `EXECUTED O1` and writes a ledger line. It does not perform the step. `act --run` performs the option command only inside an OpenShell sandbox, and only after lint, policy, and approval all pass. The quickstart points `OPENSHELL_BIN` at `scripts/fake_openshell.sh` and sets `PIE_SANDBOX`. That fake prints `200` for a GET. A POST prints the OpenShell denial JSON, and `pie` records `BLOCKED_BY_SANDBOX` and exits 4. If `PIE_SANDBOX` is unset, `--run` refuses with exit 2 and the text `will not run outside a sandbox`. `scripts/demo.sh` walks the fictional family-loan card through the same layers. `loop` stores what happened as a fact and diagnoses again. `export` writes `problems/<id>/report.md`.
 
 `python3 -m pie` and, after `pip install -e .`, the `pie` command are the same program. `--json` works on every command, in any position. `--root DIR` or `PIE_ROOT` moves the data directory.
 
@@ -41,10 +45,11 @@ Try the fictional cards in `examples/` (see `examples/README.md`). The loan card
 
 | code | meaning |
 | --- | --- |
-| 0 | ok, including a recorded `EXECUTED` |
-| 1 | validation failed, or `pie lint` found an error |
-| 2 | bad usage, or the action is forbidden / over the total budget (`DENIED`) |
+| 0 | ok, including a recorded `EXECUTED` or `EXECUTED_IN_SANDBOX` (the command's own exit code is in the payload) |
+| 1 | validation failed, `pie lint` found an error, or `pie act` refused because lint found an error (`REFUSED`) |
+| 2 | bad usage, the action is forbidden / over the total budget (`DENIED`), or `--run` was asked with no `PIE_SANDBOX` |
 | 3 | a human must approve (`NEEDS_APPROVAL`) |
+| 4 | OpenShell denied the command (`BLOCKED_BY_SANDBOX`). `--json` includes `layer` `sandbox` and the denial fields `rule`, `method`, `path`, and `host` |
 
 `pie approve` runs only when `PIE_HUMAN_APPROVAL=1` and stdin is a terminal. Otherwise it exits 2 and writes nothing. An agent cannot approve its own request. `--actor` does not grant approval.
 
@@ -54,26 +59,26 @@ Try the fictional cards in `examples/` (see `examples/README.md`). The loan card
 pie new "<title>"
 pie show <id> [--md]
 pie list
-pie set <id> <dotted.path> <value>
+pie set <id> <dotted.path> <value> [--supersede]
 pie fact add <id> --claim --source --confidence [--date]
 pie unknown add <id> --question --fills
 pie contra add <id> --a --b
 pie contra resolve <id> <cid> --note
-pie option add <id> --action --cost --hours --risk --reversible --class
+pie option add <id> --action --cost --hours --risk --reversible --class [--command-json '[...]']
 pie next <id> <option_id> --why
 pie diagnose <id>
 pie lint <id>
-pie act <id> --option <oid> [--actor agent|human|validator|system]
+pie act <id> --option <oid> [--run]
 pie approve <id> <request_id>
 pie loop <id> --result "..." --source <src> [--confidence]
 pie export <id>
 ```
 
-`pie set` paths include `perception.goal`, `perception.success_test`, `perception.priorities`, `perception.non_goals`, `information.constraints`, `energy.resources`, `status` (`open`, `solved`, `abandoned`), and `title`. List values are JSON arrays of strings. Setting `information.facts.<id>.claim` overwrites the claim and lint then reports `contradiction-overwritten`. Flag the clash with `pie contra add` instead. Resolve it with `pie contra resolve`.
+`pie set` paths include `perception.goal`, `perception.success_test`, `perception.priorities`, `perception.non_goals`, `information.constraints`, `energy.resources`, `status` (`open`, `solved`, `abandoned`), and `title`. List values are JSON arrays of strings. Setting `information.facts.<id>.claim` is refused (exit 1) unless `--supersede` is given. `--supersede` keeps the old fact, sets `status` to `superseded` and `superseded_by` to the new fact id, and appends a new fact with the corrected claim and the same source, confidence, and date. Superseded facts stay on the card and are left out of diagnose scoring and out of fact lint. Flag a clash with `pie contra add`. Resolve it with `pie contra resolve`. A history event `fact_overwritten`, or `pie set` on a contradiction's `a`, `b`, or `status`, is still the lint error `contradiction-overwritten`.
 
 ## Rubric
 
-Each part scores one point per check, maximum 5. The same card always gets the same score. The weakest score wins. Ties break Perception, then Information, then Energy. If the winning part has no failed check (a tie at the top), the move is `run the next action` when one is set.
+Each part scores one point per check, maximum 5. The same card always gets the same score. When every score is 5, `weakest` is null and the move is `run the next action`. Otherwise the lowest score wins. Ties break Perception, then Information, then Energy. Superseded facts are not counted.
 
 Perception: goal present; success test present; success test measurable (a number, a date, a threshold such as "at least", or an explicit yes/no test); at least one priority; at least one non-goal.
 
@@ -92,7 +97,7 @@ Errors exit 1. Warnings do not.
 | ERROR | `fact-missing-source` | fact has no source |
 | ERROR | `fact-missing-confidence` | confidence missing or not in the enum |
 | ERROR | `inferred-as-high` | confidence is high and the source or claim marks an inference |
-| ERROR | `contradiction-overwritten` | history shows a fact claim or a contradiction side/status was overwritten |
+| ERROR | `contradiction-overwritten` | history shows `fact_overwritten`, or a contradiction side/status was overwritten |
 | ERROR | `unmeasurable-success-test` | success test empty or not measurable |
 | ERROR | `next-action-policy` | next action missing or its class is forbidden or not allowed |
 | ERROR | `next-action-budget` | next action costs more than the remaining total budget |
@@ -105,9 +110,21 @@ An inference mark is the word `inferred`, `inference`, `inferring`, or `infer` i
 
 `policy.json` sits in the root. If it is missing, the defaults in `policy.example.json` are used: $20 per action, $100 total, classes `read`, `write`, `spend`, `external`, and `spend` plus `external` need approval. Nothing is forbidden until you add it. `allowlist_domains` is matched as a host suffix after a leading `www.` is removed. An empty allowlist means any domain written in the action needs approval. An action with no domain is not affected.
 
-`pie act` denies a forbidden class, a class that is not allowed, or a cost that would push cumulative `EXECUTED` spend over the total cap (exit 2). Those checks happen before approval, so a human cannot approve past the total cap. Otherwise a spend, an external action, a cost over the per-action cap, or a domain that is not allowlisted writes an approval request and exits 3.
+`pie act` lints the card first. Any lint error refuses the action (exit 1, ledger `REFUSED`, `error_ids` listing each finding's id and code). Warnings do not block, and there is no bypass flag. It then denies a forbidden class, a class that is not allowed, or a cost that would push cumulative `EXECUTED` and `EXECUTED_IN_SANDBOX` spend over the total cap (exit 2). Those checks happen before approval, so a human cannot approve past the total cap. Otherwise a spend, an external action, a cost over the per-action cap, or a domain that is not allowlisted writes an approval request and exits 3. `--run` does not skip any of those gates.
 
-The ledger is `problems/<id>/ledger.jsonl`. Lines are only appended. Each line is `{"ts", "actor", "event", "detail"}`. The card file is the current state and is rewritten on edit. Card `history` is the same events, kept on the card.
+## Sandbox
+
+`--command-json` stores an argv list on the option. `pie act <id> --option <oid> --run` executes that argv only after lint, policy, and approval have passed, and only inside OpenShell:
+
+```text
+[OPENSHELL_BIN or openshell, sandbox, exec, -n, PIE_SANDBOX, --no-login-shell, --, ...command]
+```
+
+The host process starts the OpenShell client. It does not spawn the command itself. `PIE_SANDBOX` must be set or the command is refused (exit 2, ledger `REFUSED`, `will not run outside a sandbox`). The ledger stores the command exit code and the first 2000 characters of stdout plus stderr. Output containing `"error":"policy_denied"` (spaces around the colon are accepted too) is `BLOCKED_BY_SANDBOX` with the parsed `rule`, `method`, `path`, and `host`, and the process exits 4. Any other finished run is `EXECUTED_IN_SANDBOX`. `pie` then exits 0 and reports the command's exit code in the payload, including when that code is nonzero. `--json` on `pie act` includes `layer`: `policy` for lint, deny, approval, and a ledger-only `EXECUTED`; `sandbox` for `--run`.
+
+`pie approve` records the human decision and a ledger `EXECUTED`. It does not enter the sandbox. `--run` on an option that needs approval stops at exit 3 and does not start OpenShell. A later `pie act --run` on that same option asks for approval again, because approval is checked on the option, not on a previous request. Domain checks in `pie` read the action text. OpenShell checks the real command.
+
+The ledger is `problems/<id>/ledger.jsonl`. Lines are only appended, under an exclusive `fcntl.flock`, so concurrent appends do not lose or interleave lines. Each line is `{"ts", "actor", "event", "detail"}`. `card.json` is the current state. Each write goes to a temp file in the same directory and then `os.replace`, so a reader does not see a partial card. Card `history` is the same events, kept on the card.
 
 ## Layout
 
@@ -116,6 +133,7 @@ pie/                  package (also python3 -m pie)
 tests/                pytest
 skills/pie-solver/    OpenClaw skill
 examples/             three fictional cards
+scripts/              demo.sh and fake_openshell.sh
 universality/         20 unscored problem statements
 policy.example.json
 ```

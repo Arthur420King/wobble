@@ -166,7 +166,7 @@ def test_weakest_helper_order() -> None:
     assert weakest_part({"perception": 2, "information": 2, "energy": 2}) == "perception"
     assert weakest_part({"perception": 3, "information": 2, "energy": 2}) == "information"
     assert weakest_part({"perception": 4, "information": 4, "energy": 1}) == "energy"
-    assert weakest_part({"perception": 5, "information": 5, "energy": 5}) == "perception"
+    assert weakest_part({"perception": 5, "information": 5, "energy": 5}) is None
 
 
 def test_full_tie_runs_the_next_action() -> None:
@@ -176,8 +176,28 @@ def test_full_tie_runs_the_next_action() -> None:
     _strong_energy(card)
     diagnosis = build_diagnosis(card, DEFAULT_POLICY, 0)
     assert diagnosis["scores"] == {"perception": 5, "information": 5, "energy": 5}
-    assert diagnosis["weakest"] == "perception"
+    assert diagnosis["weakest"] is None
     assert diagnosis["move"] == "run the next action"
+
+
+def test_superseded_fact_is_excluded_from_score() -> None:
+    card = _card("superseded-fact")
+    _strong_perception(card)
+    _strong_energy(card)
+    stale = _fact(3, "The fee is probably 250", source="inferred from a blog", confidence="high")
+    stale["status"] = "superseded"
+    stale["superseded_by"] = "F4"
+    card["information"]["facts"] = [
+        _fact(1, "Checked item 1 counts as 1"),
+        _fact(2, "Checked item 2 counts as 2"),
+        stale,
+        _fact(4, "Checked item 4 counts as 4"),
+    ]
+    diagnosis = build_diagnosis(card, DEFAULT_POLICY, 0)
+    assert diagnosis["scores"]["information"] == 5
+    evidence = " ".join(diagnosis["evidence"]["information"])
+    assert "inferred labelled high" not in evidence
+    assert "3 facts" in evidence
 
 
 def test_measurable_detector() -> None:
@@ -203,5 +223,7 @@ def test_cli_diagnose_repeats(tmp_path: Path) -> None:
     assert code == 0, err
     assert first["diagnosis"]["scores"] == second["diagnosis"]["scores"]
     assert first["diagnosis"]["evidence"] == second["diagnosis"]["evidence"]
+    assert first["diagnosis"]["weakest"] is None
     assert first["diagnosis"]["weakest"] == second["diagnosis"]["weakest"]
+    assert first["diagnosis"]["move"] == "run the next action"
     assert first["diagnosis"]["move"] == second["diagnosis"]["move"]

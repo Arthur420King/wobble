@@ -1,76 +1,74 @@
-# PIE Solver — build summary (2026-12-21)
+# PIE Solver — build summary (2026-12-21, round 2)
 
-## What was built
+## What changed
 
-A stdlib-only Python package and CLI that stores one Problem Card per id under `problems/<id>/card.json`, appends an audit ledger at `problems/<id>/ledger.jsonl`, scores Perception / Information / Energy, lints the card, and gates one action through `policy.json`.
+Stdlib only. No commit.
 
-- Package `pie/`: `card.py`, `diagnose.py`, `lint.py`, `policy.py`, `ledger.py`, `cli.py`. Runnable as `python3 -m pie` and as the `pie` console script (`pyproject.toml` entry point `pie`).
-- Commands: `new`, `show` (`--md`), `list`, `set`, `fact add`, `unknown add`, `contra add`, `contra resolve`, `option add`, `next`, `diagnose`, `lint`, `act`, `approve`, `loop`, `export`. Global flags `--json`, `--root` / `PIE_ROOT`, `--actor`.
-- Exit codes: 0 ok, 1 validation or lint error, 2 usage or `DENIED`, 3 `NEEDS_APPROVAL`.
-- OpenClaw skill: `skills/pie-solver/SKILL.md`.
-- Three fictional example cards in `examples/`, with the loan card's planted defects documented in `examples/README.md`.
-- `universality/problems.jsonl` (20 statements) and a results table left entirely `TODO`.
-- `policy.example.json`: $20 per action, $100 total, `spend` and `external` need approval.
-- MIT `LICENSE`. No third-party runtime dependencies.
+- **All-5 diagnosis.** When perception, information, and energy are all 5, `weakest` is null and the move is `run the next action`. Any lower tie still breaks Perception, then Information, then Energy. Bakery and flaky example cards, their ledgers, and `examples/README.md` match that.
+- **`pie act` lints first.** Any lint ERROR refuses the act: exit 1, ledger `REFUSED`, `error_ids` as `{id, code}` pairs. Warnings do not block. There is no bypass flag. On the family card, both `O1` and `O2` are refused while `O2` is the next action (`next-action-budget`). After `pie next` points at `O1`, `O1` is `EXECUTED` and `O2` is still `DENIED` for the total budget.
+- **Fact claims are not overwritten.** `pie set` on a fact claim exits 1 unless `--supersede`. `--supersede` keeps the old fact, sets `status` to `superseded` and `superseded_by` to the new id, and appends a new fact with the corrected claim and the same source, confidence, and date. Superseded facts stay on the card. Diagnose scoring and fact lint skip them. A history event `fact_overwritten` is still the lint error `contradiction-overwritten`. `pie set` on a contradiction side or status still writes and still trips that error.
+- **Ledger and card writes.** Ledger appends take an exclusive `fcntl.flock` and readers take a shared lock. `card.json` is written to a temp file in the same directory and installed with `os.replace`.
+- **OpenShell `--run`.** `pie option add --command-json` stores an argv list. `pie act <id> --option O --run` runs it only after lint, policy, and approval pass, and only as `[OPENSHELL_BIN or openshell, sandbox, exec, -n, PIE_SANDBOX, --no-login-shell, --, ...command]`. The host process starts that client. It does not spawn the command. Missing `PIE_SANDBOX` is exit 2, ledger `REFUSED`, text `will not run outside a sandbox`. The first 2000 characters of stdout+stderr are stored. Output containing `"error":"policy_denied"` (spaces around the colon are accepted) is ledger `BLOCKED_BY_SANDBOX` and exit 4, with `rule`, `method`, `path`, and `host`. Any other finished run is `EXECUTED_IN_SANDBOX` and process exit 0, with the command's exit code in the payload. `--json` on `pie act` includes `layer`: `policy` or `sandbox`. A sandbox run counts toward the total budget. A sandbox block does not. The client call times out after 30 seconds.
+- **Demo.** `scripts/demo.sh` walks the fictional family-loan card on a temp `--root`: diagnose, lint fails on the planted budget error, retarget the next action and `pie loop`, act the cheap option, act a $10 spend (exit 3), agent approve refused, `act --run` of a POST through `scripts/fake_openshell.sh` shows `BLOCKED_BY_SANDBOX`. The fake prints compact OpenShell denial JSON for POST and `200` for GET. It does not run the command and does not use the network.
+- README quickstart includes the sandbox layer. The skill matches the new gates.
+
+## Tests that changed because behavior changed
+
+- 5/5/5 expectations now use `weakest is None` / the text `weakest: null` (`test_diagnose`, `test_loop_export_ledger`, bakery and flaky in `test_examples`).
+- `test_act` sets a measurable success test before policy checks, because an empty success test is a lint error and now blocks `pie act`. `test_unknown_option_and_request` expects `REFUSED` / `unmeasurable-success-test` on a bare card, then `unknown option` once that error is gone.
+- `test_family_example_planted_defects` expects `REFUSED` while the next action is over budget, then `EXECUTED` for `O1` and `DENIED` for `O2` after `pie next`.
+- `test_lint_fact_overwrite` is now a refusal test. New tests cover `--supersede` and a hand-inserted `fact_overwritten` history event.
+- `test_package_has_no_network_imports` still bans `urllib`, `requests`, `http.client`, and `socket`. `subprocess` is allowed only in `pie/sandbox.py`, which is the OpenShell client launch. `shell=True` is not used.
 
 ## What was verified
 
-`python3 -m pytest -q` → **64 passed** (0.87s). That run is the last pytest before this summary. It covers create/show/list/set, the three crafted weak cards (perception, information, energy), tie-breaks, every lint error and the open-contradiction warning, act allowed / forbidden / not-allowed / needs-approval / domain / per-action cap, total-budget denial before approval, cumulative and exact budget, approve refused without the env var, approve refused without a TTY even with the env var, approve recorded as `human` when both gates pass, a subprocess with `stdin=DEVNULL` that cannot approve, a subprocess whose stdin is a real PTY that can approve, ledger append-only bytes, export headings, loop re-diagnosis, and the three shipped examples.
+`python3 -m pytest -q` → **82 passed in 2.38s**. That run is the last pytest before this summary. It includes the previous suite plus supersede, lint-before-act, concurrent ledger appends, atomic card replace (no temp left behind), sandbox allow / `policy_denied` exit 4 / missing `PIE_SANDBOX` / nonzero command exit / gates not skipped / 2000-character clip, the repo fake's POST and GET behavior, and `scripts/demo.sh`.
 
-Quickstart from `README.md`, run in this repo with `python3 -m pie` (then `problems/` was deleted; it is gitignored):
+README quickstart, run with `python3 -m pie --root` on a temp directory and `OPENSHELL_BIN` pointed at `scripts/fake_openshell.sh` (then the temp directory was removed):
 
-- `diagnose` printed perception 5, information 5, energy 5, weakest perception, move `run the next action`.
-- `lint` printed `ok`, exit 0.
-- `act --option O1` printed `EXECUTED O1`, exit 0.
-- `loop` added fact F4 and diagnosed again: still 5 / 5 / 5, weakest perception.
+- `diagnose` printed perception 5, information 5, energy 5, weakest null, move `run the next action`.
+- `lint` printed `ok`.
+- `act --option O1` printed `EXECUTED O1`.
+- `act --option O3 --run` returned `EXECUTED_IN_SANDBOX`, `layer` `sandbox`, `exit_code` 0, output `200`.
+- `loop` added fact F4 and diagnosed again: still 5 / 5 / 5, weakest null.
 - `export` wrote `problems/decide-the-saturday-sample/report.md`.
 
-Examples, copied to `/tmp/pie-demo/problems` and run with `python3 -m pie --root /tmp/pie-demo`:
+`scripts/demo.sh` is what `tests/test_demo.py` runs, with `OPENSHELL_BIN` set to `scripts/fake_openshell.sh`. That test requires the headings, the planted `next-action-budget` lint failure, `EXECUTED O1`, `NEEDS_APPROVAL`, `approval refused` on stderr, and `BLOCKED_BY_SANDBOX` with `policy_denied` and `"layer": "sandbox"`.
 
-| card | lint | diagnose | act |
-| --- | --- | --- | --- |
-| `family-loan-vs-promo` | exit 1. `ERROR O2 next-action-budget`, `WARN O2 next-action-needs-approval`, `WARN C1 open-contradiction` | 5 / 4 / 4, weakest information, move `resolve contradiction C1` | `O2` exit 2 `DENIED` over total budget. `O1` exit 0 `EXECUTED` |
-| `bakery-weekend-slump` | exit 0 `ok` | 5 / 5 / 5, weakest perception, move `run the next action` | `O1` exit 0 `EXECUTED` |
-| `flaky-test-suite` | exit 0 `ok` | 5 / 5 / 5, weakest perception, move `run the next action` | `O1` exit 0 `EXECUTED`, then `loop` stayed at 5 / 5 / 5 |
-
-`show` and `export` were run on all three in that same session (family `show` was redirected; export printed the report path for each).
-
-The console script was checked in a throwaway venv (`uv venv /tmp/pie-venv && uv pip install -e .`): `/tmp/pie-venv/bin/pie --help` exited 0, and `pie new --json` created a card. It was not installed onto the system `PATH`. System Python is externally managed, so pytest was installed into the user site (`pytest 9.2.0`) rather than with apt.
-
-No push.
+No push. No commit.
 
 ## What is not done
 
 - Universality fit results are not filled in. The table is `TODO` on purpose. No clean-fit / strained / failed judgments were invented.
 - The CLI does not call a model and does not spawn the fresh-context validator. The skill tells the agent to do that. There is no second process inside `pie lint`.
-- `EXECUTED` is a ledger line. The tool never spends money, sends a message, or opens a socket.
-- No file locking. Two writers can interleave ledger appends.
+- `EXECUTED` without `--run` is a ledger line. The tool does not spend money and does not open a socket. `--run` starts the OpenShell client only.
+- `pie approve` does not re-run lint and does not enter the sandbox. `--run` on a spend or external option stops at exit 3. A later `pie act --run` on that option asks for approval again. There is no "approved, now run in the sandbox" step.
+- Card replaces are atomic. Two writers can still lose an update, because the last `os.replace` wins. Ledger lines are the ones serialized with `flock`.
 - `pie approve` was not typed at an interactive human keyboard. It was tested with a PTY subprocess and with `stdin_is_tty` stubbed. A non-TTY subprocess with `PIE_HUMAN_APPROVAL=1` exits 2 and does not write.
 - The program does not compute loan interest. The planted $250 on the family card is caught because it exceeds the budget, not because $250 was compared to a calculated fee.
-- Overwriting a fact claim is allowed, then lint fails. The write is not refused.
-- Card JSON is rewritten on each edit. Only `ledger.jsonl` is append-only.
+- `--supersede` copies source, confidence, and date onto the new fact. It does not take a new source on the same command. Correcting those fields is a later `pie set` on the new fact.
+- `pie set` on a contradiction's `a`, `b`, or `status` is still allowed, then lint fails. Only a fact claim is refused up front.
+- Domain checks in `pie` read the action text. They do not read `--command-json`. OpenShell is the check on the real argv.
+- Sandbox stdout and stderr are concatenated, then clipped to 2000 characters. The denial check uses that prefix. The client wait is 30 seconds, then the act is `REFUSED`.
+- Tests never start real OpenShell. They use a shell script via `OPENSHELL_BIN`.
 - No package publish.
 
-## Decisions I was not sure about
+## Decisions carried forward
 
-1. **Scores are five binary checks, not a weighted formula.** The spec's "share of facts with source and confidence" is the evidence fraction (`4/4`). The point is awarded only when the share is 1 and there is at least one fact. An empty information section still scores 3 (no inferred-high, no open contradiction, no blocking unknown) and loses the fact-count and sourced points. A card with zero facts is therefore not automatically 0.
+1. **Scores are five binary checks.** The source-and-confidence point is awarded only when every active fact is sourced and there is at least one. Superseded facts are out of that count.
 
-2. **Open contradictions are warnings. Overwrites are errors.** Flagging a clash with `pie contra add` is the correct state, so lint prints `WARN open-contradiction` and still exits 0 if nothing else is wrong. `contradiction-overwritten` is an error when card history contains `fact_overwritten` or `contradiction_overwritten` (a `pie set` on a fact claim, or on a contradiction's `a` / `b` / `status`). `pie contra resolve` does not trip it. A hand-edited `card.json` that changes a claim without a history event will not be caught. The family example does not use an overwrite. It fails lint because of the next-action cost.
+2. **Open contradictions are warnings.** Flagging a clash with `pie contra add` is the correct state. `contradiction-overwritten` is an error for a `fact_overwritten` history event or for `pie set` on a contradiction's `a` / `b` / `status`. `pie contra resolve` does not trip it. `fact_superseded` does not trip it.
 
-3. **The family card's two planted defects.** `C1` is the promo end date (2026-08-31 vs 2026-11-30). The wrong number is `O2`'s $250 fee, which is not a sourced fact (`U1` still asks what the fee is) and is over the $100 total cap. Diagnose scores Information and Energy both at 4. The tie breaks to Information, so the single move is `resolve contradiction C1` even though the energy evidence also shows the $250 failure. I followed the stated tie break rather than letting the budget error jump the queue.
+3. **The family card's two planted defects.** `C1` is the promo end date (2026-08-31 vs 2026-11-30). The wrong number is `O2`'s $250 fee. Diagnose still scores Information and Energy at 4 and breaks the tie to Information, so the move stays `resolve contradiction C1`. Lint's budget error now also blocks every `pie act` until the next action moves off `O2`.
 
-4. **`inferred-as-high`.** Confidence `inferred` is honest and is not an error. The error is confidence `high` (or the literal strings `inferred-high` / `high-inferred`) together with an inference mark: the words `inferred`, `inference`, `inferring`, or `infer` in the source, a claim starting with `[inferred]`, or `"inferred": true`. The writer does not block this at `fact add` time; lint and diagnose catch it.
+4. **`inferred-as-high`.** Confidence `inferred` is honest. The error is confidence `high` (or `inferred-high` / `high-inferred`) together with an inference mark. A superseded fact with that shape is kept and is not linted or scored. The new fact is.
 
-5. **Approval cannot raise the total cap.** Forbidden class, class not in `allowed_classes`, and `spent + cost > total_cap_usd` are `DENIED` (exit 2) before the approval check. `spend`, `external`, cost over the per-action cap, and a domain that is not allowlisted are exit 3. A class that is both forbidden and in `requires_approval_classes` is denied, not sent for approval. Lint treats policy/budget violations as errors and "needs approval" as a warning, so a legal spend next-action can pass lint and still exit 3 at `pie act`.
+5. **Approval cannot raise the total cap.** Forbidden class, class not in `allowed_classes`, and `spent + cost > total_cap_usd` are `DENIED` (exit 2) before the approval check. `spend`, `external`, cost over the per-action cap, and a domain that is not allowlisted are exit 3. Lint treats policy and budget violations on the *next* action as errors and "needs approval" as a warning.
 
-6. **Domains.** Hosts are taken from `http(s)://` URLs and from bare `name.tld` tokens. A leading `www.` is stripped. A host matches an allowlist entry when it equals that entry or is a subdomain of it. An empty allowlist means every detected domain needs approval. Text with no domain is not affected.
+6. **A 5 / 5 / 5 card has no weakest part.** The move is `run the next action`. The tie rule applies only when some score is below 5.
 
-7. **A 5 / 5 / 5 card still names Perception as weakest.** The move is `run the next action` because Perception has no failed check. The bakery and flaky examples do this. The tie rule is applied even when nothing is weak.
+7. **Successful approval forces actor `human`.** `--actor agent` does not stick. The env var must be exactly `1`, and stdin must be a TTY.
 
-8. **`pie act` does not run lint.** The skill says to lint, and to stop on errors, before recommending. The CLI keeps the two commands separate, so the family card can still `EXECUTE` the cheap option `O1` while lint is red on `O2`.
+8. **`pie loop` defaults confidence to `medium`.** It does not auto-act.
 
-9. **Missing `policy.json` uses the example defaults.** A present file must contain every key. Caps compare in integer cents (`round(dollars * 100)`). Equal to the cap is allowed; one cent over is not.
-
-10. **Successful approval forces actor `human`.** `--actor agent` does not stick. The env var must be exactly `1`. If the action is over the total cap or forbidden by the time a human approves, the ledger gets `DENIED` and not `APPROVED`, so the request can be reconsidered only after the policy or the option changes. A second approve of a settled request exits 1.
-
-11. **`pie loop` defaults confidence to `medium`** when `--confidence` is omitted. It does not auto-act.
+9. **Missing `policy.json` uses the example defaults.** Caps compare in integer cents. Equal to the cap is allowed.

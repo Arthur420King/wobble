@@ -25,11 +25,13 @@ from pie.card import (
     list_cards,
     load_card,
     parse_bool,
+    parse_command_json,
     record,
     resolve_contradiction,
     save_card,
     set_field,
     set_next,
+    weakest_text,
 )
 from pie.diagnose import apply_diagnosis
 from pie.ledger import (
@@ -43,6 +45,7 @@ from pie.ledger import (
 )
 from pie.lint import has_errors, lint_card
 from pie.policy import decide, decide_approved, load_policy
+from pie.sandbox import run_in_sandbox
 
 __all__ = ["main", "run"]
 
@@ -169,6 +172,11 @@ def build_parser() -> PieParser:
     set_cmd.add_argument("id")
     set_cmd.add_argument("path")
     set_cmd.add_argument("value")
+    set_cmd.add_argument(
+        "--supersede",
+        action="store_true",
+        help="keep a fact claim and add a corrected fact",
+    )
 
     fact = sub.add_parser("fact", help="fact commands")
     fact_sub = fact.add_subparsers(dest="fact_cmd", required=True, parser_class=PieParser)
@@ -207,6 +215,11 @@ def build_parser() -> PieParser:
     option_add.add_argument("--risk", required=True)
     option_add.add_argument("--reversible", required=True)
     option_add.add_argument("--class", dest="klass", required=True)
+    option_add.add_argument(
+        "--command-json",
+        dest="command_json",
+        help="argv as a JSON list of strings, run only inside an OpenShell sandbox",
+    )
 
     nxt = sub.add_parser("next", help="choose the next action")
     nxt.add_argument("id")
@@ -221,9 +234,14 @@ def build_parser() -> PieParser:
         command = sub.add_parser(name, help=help_text)
         command.add_argument("id")
 
-    act = sub.add_parser("act", help="gate one option through policy")
+    act = sub.add_parser("act", help="gate one option through lint and policy")
     act.add_argument("id")
     act.add_argument("--option", required=True)
+    act.add_argument(
+        "--run",
+        action="store_true",
+        help="after every gate passes, run the option command inside an OpenShell sandbox",
+    )
 
     approve = sub.add_parser("approve", help="human approval of a pending request")
     approve.add_argument("id")
@@ -294,7 +312,21 @@ def cmd_list(args: argparse.Namespace, ctx: Ctx) -> int:
 
 
 def cmd_set(args: argparse.Namespace, ctx: Ctx) -> int:
-    card = set_field(ctx.root, args.id, args.path, args.value, ctx.actor)
+    card = set_field(ctx.root, args.id, args.path, args.value, ctx.actor, args.supersede)
+    if args.supersede:
+        detail = card["history"][-1]["detail"]
+        new_fact = card["information"]["facts"][-1]
+        return emit(
+            ctx,
+            {
+                "ok": True,
+                "id": card["id"],
+                "path": args.path,
+                "superseded": detail["id"],
+                "fact": new_fact,
+            },
+            f"superseded {detail['id']} -> {detail['superseded_by']}",
+        )
     return emit(ctx, {"ok": True, "id": card["id"], "path": args.path}, f"set {args.path}")
 
 
@@ -332,6 +364,7 @@ def cmd_contra(args: argparse.Namespace, ctx: Ctx) -> int:
 
 
 def cmd_option(args: argparse.Namespace, ctx: Ctx) -> int:
+    command = parse_command_json(args.command_json) if args.command_json else None
     card = add_option(
         ctx.root,
         args.id,
@@ -342,6 +375,7 @@ def cmd_option(args: argparse.Namespace, ctx: Ctx) -> int:
         parse_bool(args.reversible),
         args.klass,
         ctx.actor,
+        command,
     )
     option = card["energy"]["options"][-1]
     return emit(ctx, {"ok": True, "id": card["id"], "option": option}, f"added {option['id']}")
@@ -388,10 +422,26 @@ def cmd_lint(args: argparse.Namespace, ctx: Ctx) -> int:
 
 
 def cmd_act(args: argparse.Namespace, ctx: Ctx) -> int:
+    # Lint runs before policy and before any sandbox exec. There is no bypass flag.
     card = load_card(ctx.root, args.id)
-    option = find_by_id(card["energy"]["options"], args.option, "option")
     policy = load_policy(ctx.root)
     spent = executed_spend(read_events(ctx.root, args.id))
+    findings = lint_card(card, policy, spent)
+    errors = [item for item in findings if item.level == "ERROR"]
+    if errors:
+        detail = {
+            "option_id": args.option,
+            "error_ids": [{"id": item.item_id, "code": item.code} for item in errors],
+        }
+        record(ctx.root, card, ctx.actor, "REFUSED", detail)
+        save_card(ctx.root, card)
+        codes = ", ".join(item.code for item in errors)
+        return emit(
+            ctx,
+            {"ok": False, "status": "REFUSED", "code": 1, "layer": "policy", **detail},
+            f"REFUSED {args.option}: lint errors: {codes}",
+        )
+    option = find_by_id(card["energy"]["options"], args.option, "option")
     decision = decide(option, policy, spent)
     base = {
         "option_id": option["id"],
@@ -405,7 +455,7 @@ def cmd_act(args: argparse.Namespace, ctx: Ctx) -> int:
         save_card(ctx.root, card)
         return emit(
             ctx,
-            {"ok": False, "status": "DENIED", "code": 2, **detail},
+            {"ok": False, "status": "DENIED", "code": 2, "layer": "policy", **detail},
             f"DENIED {option['id']}: {decision.reason}",
         )
     if decision.status == "NEEDS_APPROVAL":
@@ -416,16 +466,109 @@ def cmd_act(args: argparse.Namespace, ctx: Ctx) -> int:
         reason = "; ".join(decision.reasons)
         return emit(
             ctx,
-            {"ok": False, "status": "NEEDS_APPROVAL", "code": 3, **detail},
+            {"ok": False, "status": "NEEDS_APPROVAL", "code": 3, "layer": "policy", **detail},
             f"NEEDS_APPROVAL {request_id}: {reason}",
         )
+    if args.run:
+        return _act_run(ctx, card, option, base)
     detail = {**base, "request_id": None}
     record(ctx.root, card, ctx.actor, "EXECUTED", detail)
     save_card(ctx.root, card)
     return emit(
         ctx,
-        {"ok": True, "status": "EXECUTED", "code": 0, **detail},
+        {"ok": True, "status": "EXECUTED", "code": 0, "layer": "policy", **detail},
         f"EXECUTED {option['id']}",
+    )
+
+
+def _act_run(ctx: Ctx, card: dict[str, Any], option: dict[str, Any], base: dict[str, Any]) -> int:
+    command = option.get("command")
+    if not isinstance(command, list) or not command:
+        detail = {**base, "reason": "option has no command"}
+        record(ctx.root, card, ctx.actor, "REFUSED", detail)
+        save_card(ctx.root, card)
+        return emit(
+            ctx,
+            {"ok": False, "status": "REFUSED", "code": 1, "layer": "sandbox", **detail},
+            f"REFUSED {option['id']}: option has no command",
+        )
+    if not os.environ.get("PIE_SANDBOX", "").strip():
+        detail = {**base, "reason": "will not run outside a sandbox"}
+        record(ctx.root, card, ctx.actor, "REFUSED", detail)
+        save_card(ctx.root, card)
+        return emit(
+            ctx,
+            {
+                "ok": False,
+                "status": "REFUSED",
+                "code": 2,
+                "layer": "sandbox",
+                "error": "will not run outside a sandbox",
+                **detail,
+            },
+            f"REFUSED {option['id']}: will not run outside a sandbox",
+        )
+    try:
+        result = run_in_sandbox(list(command))
+    except PieError as exc:
+        detail = {**base, "reason": exc.message}
+        record(ctx.root, card, ctx.actor, "REFUSED", detail)
+        save_card(ctx.root, card)
+        return emit(
+            ctx,
+            {
+                "ok": False,
+                "status": "REFUSED",
+                "code": exc.code,
+                "layer": "sandbox",
+                "error": exc.message,
+                **detail,
+            },
+            f"REFUSED {option['id']}: {exc.message}",
+        )
+    if result.denial is not None:
+        denial = dict(result.denial)
+        for key in ("rule", "method", "path", "host"):
+            denial.setdefault(key, None)
+        detail = {
+            **base,
+            "exit_code": result.exit_code,
+            "output": result.output,
+            "denial": denial,
+        }
+        record(ctx.root, card, ctx.actor, "BLOCKED_BY_SANDBOX", detail)
+        save_card(ctx.root, card)
+        rule = denial.get("rule") or ""
+        suffix = f" {rule}" if rule else ""
+        return emit(
+            ctx,
+            {
+                "ok": False,
+                "status": "BLOCKED_BY_SANDBOX",
+                "code": 4,
+                "layer": "sandbox",
+                **detail,
+            },
+            f"BLOCKED_BY_SANDBOX {option['id']}: policy_denied{suffix}",
+        )
+    detail = {
+        **base,
+        "exit_code": result.exit_code,
+        "output": result.output,
+        "command": list(command),
+    }
+    record(ctx.root, card, ctx.actor, "EXECUTED_IN_SANDBOX", detail)
+    save_card(ctx.root, card)
+    return emit(
+        ctx,
+        {
+            "ok": True,
+            "status": "EXECUTED_IN_SANDBOX",
+            "code": 0,
+            "layer": "sandbox",
+            **detail,
+        },
+        f"EXECUTED_IN_SANDBOX {option['id']} exit {result.exit_code}",
     )
 
 
@@ -510,7 +653,7 @@ def cmd_loop(args: argparse.Namespace, ctx: Ctx) -> int:
     save_card(ctx.root, card)
     human = (
         f"fact: {fact_id}\n"
-        f"weakest: {diagnosis['weakest']}\n"
+        f"weakest: {weakest_text(diagnosis)}\n"
         f"move: {diagnosis['move']}\n"
         f"scores: perception={diagnosis['scores']['perception']} "
         f"information={diagnosis['scores']['information']} "
@@ -542,7 +685,7 @@ def format_diagnosis(diagnosis: dict[str, Any]) -> str:
         f"perception: {scores['perception']}",
         f"information: {scores['information']}",
         f"energy: {scores['energy']}",
-        f"weakest: {diagnosis['weakest']}",
+        f"weakest: {weakest_text(diagnosis)}",
         f"move: {diagnosis['move']}",
         "evidence:",
     ]
@@ -577,7 +720,7 @@ def format_list_line(cards: list[dict[str, Any]]) -> str:
         return "(no problems)\n"
     lines = []
     for card in cards:
-        diagnosis = card.get("diagnosis") or {}
-        weakest = diagnosis.get("weakest") or "-"
-        lines.append(f"{card['id']}  {card['status']}  weakest={weakest}  {card['title']}")
+        lines.append(
+            f"{card['id']}  {card['status']}  weakest={weakest_text(card.get('diagnosis'))}  {card['title']}"
+        )
     return "\n".join(lines) + "\n"

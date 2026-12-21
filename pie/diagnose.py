@@ -1,8 +1,10 @@
 """Deterministic Perception / Information / Energy rubric.
 
-Each part scores 0 to 5, one point per check. Ties break toward Perception,
-then Information, then Energy. The same card and policy always produce the
-same scores, evidence, weakest part, and move.
+Each part scores 0 to 5, one point per check. When every score is 5, weakest
+is null and the move is "run the next action". Otherwise ties break toward
+Perception, then Information, then Energy. The same card and policy always
+produce the same scores, evidence, weakest part, and move. Facts with
+status superseded are memory and are left out of the score.
 """
 
 from __future__ import annotations
@@ -11,6 +13,7 @@ import re
 from typing import Any
 
 from pie.card import (
+    active_facts,
     fact_is_sourced,
     id_sort_key,
     inferred_marked_high,
@@ -45,7 +48,9 @@ def is_measurable(text: str) -> bool:
     return False
 
 
-def weakest_part(scores: dict[str, int]) -> str:
+def weakest_part(scores: dict[str, int]) -> str | None:
+    if all(scores.get(name) == 5 for name in PARTS):
+        return None
     return min(PARTS, key=lambda name: (scores[name], PARTS.index(name)))
 
 
@@ -106,7 +111,7 @@ def score_perception(card: dict[str, Any]) -> tuple[int, list[str]]:
 
 def score_information(card: dict[str, Any]) -> tuple[int, list[str]]:
     info = card["information"]
-    facts = [fact for fact in info.get("facts", []) if isinstance(fact, dict)]
+    facts = active_facts(card)
     unknowns = [item for item in info.get("unknowns", []) if isinstance(item, dict)]
     contras = [item for item in info.get("contradictions", []) if isinstance(item, dict)]
     sourced = sum(1 for fact in facts if fact_is_sourced(fact))
@@ -203,8 +208,10 @@ def score_energy(
 
 
 def recommend_move(
-    card: dict[str, Any], policy: dict[str, Any], spent_usd: float, weakest: str
+    card: dict[str, Any], policy: dict[str, Any], spent_usd: float, weakest: str | None
 ) -> str:
+    if weakest is None:
+        return "run the next action"
     move = {
         "perception": perception_move(card),
         "information": information_move(card),
@@ -232,17 +239,18 @@ def perception_move(card: dict[str, Any]) -> str | None:
 
 def information_move(card: dict[str, Any]) -> str | None:
     info = card["information"]
+    facts = active_facts(card)
     open_items = [item for item in info.get("contradictions", []) if item.get("status") != "resolved"]
     if open_items:
         open_items.sort(key=lambda item: id_sort_key(str(item.get("id") or "")))
         return f"resolve contradiction {open_items[0].get('id')}"
-    for fact in info.get("facts", []):
+    for fact in facts:
         if inferred_marked_high(fact):
             return f"relabel inferred fact {fact.get('id')}"
-    for fact in info.get("facts", []):
+    for fact in facts:
         if not fact_is_sourced(fact):
             return f"add source and confidence to {fact.get('id')}"
-    if len(info.get("facts", [])) < 3:
+    if len(facts) < 3:
         return "add sourced facts"
     for unknown in info.get("unknowns", []):
         if not unknown_is_well_formed(unknown):
