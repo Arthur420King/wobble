@@ -1,5 +1,5 @@
 # PIE-INBOX — pie-solver build spec (v1, 2026-12-21)
-Owner: repository owner. Orchestrator: PIE. Builder: Grok Build. Deadline: working MVP + tests within this session; keep it small and correct.
+Owner: the project author. Orchestrator: PIE. Builder: Grok Build. Deadline: working MVP + tests within this session; keep it small and correct.
 HARD RULES: work ONLY inside this repo directory. No personal data, no real names/emails/addresses/EINs, no secrets, no network calls in code. Python 3.11+ stdlib only (pytest for tests). No new dependencies. MIT license. Run `python3 -m pytest -q` before finishing and report the result honestly. Do not push anywhere. Commit locally with clear messages.
 
 ## What it is

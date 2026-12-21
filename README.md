@@ -164,3 +164,26 @@ python3 -m pytest -q
 ## License
 
 MIT. See `LICENSE`.
+
+## OpenShell setup used for the real demo (user-level, no sudo)
+
+These are the steps that worked on Ubuntu with Docker access and no GPU. They install nothing system-wide.
+
+```bash
+mkdir -p ~/.local/share/openshell-spike ~/.local/libexec/openshell && cd ~/.local/share/openshell-spike
+B=https://github.com/ai-openshell/openshell/releases/download/v0.1.12
+curl -fsSL -O $B/openshell_0.1.12-1_amd64.deb -O $B/openshell-checksums-sha256.txt
+grep amd64.deb openshell-checksums-sha256.txt | sha256sum -c -          # must print OK
+dpkg -x openshell_0.1.12-1_amd64.deb deb12                               # extract, do not install
+mkdir v12 && cp deb12/usr/bin/* v12/ && cp deb12/usr/libexec/openshell/openshell-driver-docker ~/.local/libexec/openshell/
+./v12/openshell-gateway generate-certs --output-dir $PWD/tls --server-san 127.0.0.1
+cat > gateway.toml <<EOF
+[openshell]
+version = 2
+[openshell.gateway.auth]
+allow_unauthenticated_users = true      # local-only gateway bound to 127.0.0.1
+[openshell.gateway.gateway_jwt]
+signing_key_path = "$PWD/tls/jwt/signing.pem"
+public_key_path  = "$PWD/tls/jwt/public.pem"
+kid_path         = "$PWD/tls/jwt/kid"
+gateway_id       = "openshell"
