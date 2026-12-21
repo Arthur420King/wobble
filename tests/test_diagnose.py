@@ -54,6 +54,7 @@ def _strong_information(card: dict) -> None:
 
 
 def _strong_energy(card: dict) -> None:
+    card["energy"]["resources"] = ["one afternoon"]
     card["energy"]["options"] = [
         _option(1, "Read the notes", klass="read"),
         _option(2, "Write the checklist", klass="write"),
@@ -140,6 +141,7 @@ def test_tie_break_all_equal_picks_perception() -> None:
     card["information"]["contradictions"] = [
         {"id": "C1", "a": "one", "b": "two", "status": "open", "note": ""}
     ]
+    card["energy"]["resources"] = ["one afternoon"]
     card["energy"]["options"] = [_option(1, "Read"), _option(2, "Write", klass="write")]
     diagnosis = build_diagnosis(card, DEFAULT_POLICY, 0)
     assert diagnosis["scores"] == {"perception": 2, "information": 2, "energy": 2}
@@ -153,6 +155,7 @@ def test_tie_break_information_over_energy() -> None:
     card["information"]["contradictions"] = [
         {"id": "C1", "a": "one", "b": "two", "status": "open", "note": ""}
     ]
+    card["energy"]["resources"] = ["one afternoon"]
     card["energy"]["options"] = [_option(1, "Read"), _option(2, "Write", klass="write")]
     diagnosis = build_diagnosis(card, DEFAULT_POLICY, 0)
     assert diagnosis["scores"]["perception"] == 5

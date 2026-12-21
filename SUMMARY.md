@@ -1,74 +1,73 @@
-# PIE Solver — build summary (2026-12-21, round 2)
+# PIE Solver — build summary (2026-12-21, round 3)
 
 ## What changed
 
-Stdlib only. No commit.
+Stdlib only. No commit. `universality/results.md` was read and not rewritten.
 
-- **All-5 diagnosis.** When perception, information, and energy are all 5, `weakest` is null and the move is `run the next action`. Any lower tie still breaks Perception, then Information, then Energy. Bakery and flaky example cards, their ledgers, and `examples/README.md` match that.
-- **`pie act` lints first.** Any lint ERROR refuses the act: exit 1, ledger `REFUSED`, `error_ids` as `{id, code}` pairs. Warnings do not block. There is no bypass flag. On the family card, both `O1` and `O2` are refused while `O2` is the next action (`next-action-budget`). After `pie next` points at `O1`, `O1` is `EXECUTED` and `O2` is still `DENIED` for the total budget.
-- **Fact claims are not overwritten.** `pie set` on a fact claim exits 1 unless `--supersede`. `--supersede` keeps the old fact, sets `status` to `superseded` and `superseded_by` to the new id, and appends a new fact with the corrected claim and the same source, confidence, and date. Superseded facts stay on the card. Diagnose scoring and fact lint skip them. A history event `fact_overwritten` is still the lint error `contradiction-overwritten`. `pie set` on a contradiction side or status still writes and still trips that error.
-- **Ledger and card writes.** Ledger appends take an exclusive `fcntl.flock` and readers take a shared lock. `card.json` is written to a temp file in the same directory and installed with `os.replace`.
-- **OpenShell `--run`.** `pie option add --command-json` stores an argv list. `pie act <id> --option O --run` runs it only after lint, policy, and approval pass, and only as `[OPENSHELL_BIN or openshell, sandbox, exec, -n, PIE_SANDBOX, --no-login-shell, --, ...command]`. The host process starts that client. It does not spawn the command. Missing `PIE_SANDBOX` is exit 2, ledger `REFUSED`, text `will not run outside a sandbox`. The first 2000 characters of stdout+stderr are stored. Output containing `"error":"policy_denied"` (spaces around the colon are accepted) is ledger `BLOCKED_BY_SANDBOX` and exit 4, with `rule`, `method`, `path`, and `host`. Any other finished run is `EXECUTED_IN_SANDBOX` and process exit 0, with the command's exit code in the payload. `--json` on `pie act` includes `layer`: `policy` or `sandbox`. A sandbox run counts toward the total budget. A sandbox block does not. The client call times out after 30 seconds.
-- **Demo.** `scripts/demo.sh` walks the fictional family-loan card on a temp `--root`: diagnose, lint fails on the planted budget error, retarget the next action and `pie loop`, act the cheap option, act a $10 spend (exit 3), agent approve refused, `act --run` of a POST through `scripts/fake_openshell.sh` shows `BLOCKED_BY_SANDBOX`. The fake prints compact OpenShell denial JSON for POST and `200` for GET. It does not run the command and does not use the network.
-- README quickstart includes the sandbox layer. The skill matches the new gates.
+The measured flaw was that `diagnose` named Perception weakest on 20/20 cards and scored Energy 5 on 20/20, because the checklist rewarded a filled-in form. Two changes address that. The checklist can now fail a card that used to pass, and an agent judgment can lower a checklist score. A validator judgment is stored and shown. It does not move the number.
+
+- **`pie assess`.** `pie assess <id> --part perception|information|energy --score 0-5 --why "..." [--cite F1,U2,O1,C1]`. `--actor` is the existing global flag. This command accepts `agent` (the default) or `validator`. `human` and `system` exit 2. Each call appends `{score, why, cites, actor, ts}` to `card.assessments[part]`. Earlier entries stay. The final score of a part is the checklist score when no agent has assessed, otherwise `min(checklist, latest agent score)`. An agent score cannot raise the checklist. The latest validator score is recorded and printed and does not lower or raise the final. `diagnose` prints rubric, judgment, and final on each part line, and says when the validator disagrees, including the gap. JSON `scores` is the final. `rubric`, `judgment`, `final`, `disagreement`, and `assessment_disagreement` are also stored. Weakest is the lowest final. Ties still break Perception, then Information, then Energy. All finals 5 still means `weakest` null and `run the next action`. If the checklist for that part is already full and the agent score is what made it weakest, the move is `address the <part> assessment`.
+- **Assessment lint.** A score of 3 or below with a why shorter than 20 characters is `ERROR assessment-why-short`. A cite that is not an id on the card (facts, including superseded facts, unknowns, options, contradictions) is `ERROR assessment-unknown-cite`. The command still stores the bad cite. Lint reports it. The latest agent score and the latest validator score on the same part, when they differ by 2 or more, are `WARN assessment-disagreement`. A gap of 1 is printed by `diagnose` and does not warn. The warning does not change the final score and does not by itself refuse `pie act`. The skill tells the agent to stop and show the human both judgments instead of averaging them. The program does not call a model. A fresh-context validator is a different actor.
+- **Success test.** Measurable now also accepts number words `one` through `ten`, `dozen`, `zero`, and `none`; `every` and `each`; and an `observable:` prefix. `at least` and `no more than` were already thresholds. `eleven`, `someone`, `everyone`, and `nonetheless` do not count.
+- **Unknowns.** Optional `blocking` (bool) and `status` `open|resolved`. Missing `blocking` loads as false. Missing `status` loads as open. Only boolean `true` counts as blocking. `pie unknown add --blocking` sets both fields. `pie unknown resolve <id> <uid> --note` sets `resolved` and stores the note. Information's fifth check is now `no-blocking-unknown`: an unknown with `blocking: true` that is not resolved fails it. The old line `unknowns are tracked` is not a scoring reason. A listed unknown does not earn the point. Energy adds `feasibility-resources` (`energy.resources` non-empty) and `no-blocking-energy-unknown` (open, blocking, `fills` energy). An open blocking unknown of any `fills` also fails Information, so a blocking energy unknown lowers both parts.
+- **Energy score.** Energy has seven checks. The score starts at 5 and loses one point per failed check, floored at 0. Perception and Information still have five checks, so their score is still the number of passes. One Energy miss leaves a 4. A card with no options still scores 0. Empty resources on an otherwise complete Energy part score 4, and the move is `name the resources` when that part is weakest.
+- **Skill.** After lint, the agent records one `pie assess` per part with cites. A fresh context, a different model when one is available, records `pie assess --actor validator`. A gap of 2 or more is shown to the human and is not averaged.
+
+## What a fresh diagnose does to the 20 universality cards
+
+Computed in memory with `build_diagnosis` on the committed cards. Nothing under `universality/` was written.
+
+Information scores did not change. None of the 20 unknowns is `blocking`, so `no-blocking-unknown` passes the way the old check did.
+
+Energy is no longer 5 on every card. Sixteen cards have an empty `resources` list and score 4. Four cards that already named a resource stay at 5: U03 (the script), U07 (the 12 pages), U13 (the rain gauge), U15 (three free hours). U09, the ill-posed sentence, scores Energy 4 rather than 5. Perception is still 0 there, so the move is still `sharpen the goal`.
+
+Number words change three Perception scores. U05 (`one page`) and U12 (`three` requests) go from 4 to 5. U19 (`one number`) goes from 3 to 4. U05 and U12 are the only cards whose weakest part is now Energy, with the move `name the resources`. The other 18 are still weakest on Perception. U16 and U17 stay unmeasurable: "has chosen" and "a written decision exists" are not in the new list. The task did not add those phrases.
+
+No card has an assessment, so final equals rubric on all 20. The judgment layer does not move these cards until someone records `pie assess`.
 
 ## Tests that changed because behavior changed
 
-- 5/5/5 expectations now use `weakest is None` / the text `weakest: null` (`test_diagnose`, `test_loop_export_ledger`, bakery and flaky in `test_examples`).
-- `test_act` sets a measurable success test before policy checks, because an empty success test is a lint error and now blocks `pie act`. `test_unknown_option_and_request` expects `REFUSED` / `unmeasurable-success-test` on a bare card, then `unknown option` once that error is gone.
-- `test_family_example_planted_defects` expects `REFUSED` while the next action is over budget, then `EXECUTED` for `O1` and `DENIED` for `O2` after `pie next`.
-- `test_lint_fact_overwrite` is now a refusal test. New tests cover `--supersede` and a hand-inserted `fact_overwritten` history event.
-- `test_package_has_no_network_imports` still bans `urllib`, `requests`, `http.client`, and `socket`. `subprocess` is allowed only in `pie/sandbox.py`, which is the OpenShell client launch. `shell=True` is not used.
+No assertion in the previous suite was rewritten. Fixtures that mean "Energy is complete" now list a resource, because an empty resource list is a failed check:
+
+- `tests/support.py` `fill_energy` sets `energy.resources` to `["one afternoon"]`.
+- `tests/test_diagnose.py` `_strong_energy` does the same.
+- The two tie-break cards in that file list the same resource, so they still tie on the missing next action rather than on resources.
+
+`tests/test_judgment.py` is new (28 tests). The suite is 110 tests. The previous summary reported 82.
 
 ## What was verified
 
-`python3 -m pytest -q` → **82 passed in 2.38s**. That run is the last pytest before this summary. It includes the previous suite plus supersede, lint-before-act, concurrent ledger appends, atomic card replace (no temp left behind), sandbox allow / `policy_denied` exit 4 / missing `PIE_SANDBOX` / nonzero command exit / gates not skipped / 2000-character clip, the repo fake's POST and GET behavior, and `scripts/demo.sh`.
+`python3 -m pytest -q` → **110 passed in 3.98s**. That run is the last pytest before this summary. It includes the previous suite and the new judgment, lint, measurability, resource, and blocking-unknown tests.
 
-README quickstart, run with `python3 -m pie --root` on a temp directory and `OPENSHELL_BIN` pointed at `scripts/fake_openshell.sh` (then the temp directory was removed):
-
-- `diagnose` printed perception 5, information 5, energy 5, weakest null, move `run the next action`.
-- `lint` printed `ok`.
-- `act --option O1` printed `EXECUTED O1`.
-- `act --option O3 --run` returned `EXECUTED_IN_SANDBOX`, `layer` `sandbox`, `exit_code` 0, output `200`.
-- `loop` added fact F4 and diagnosed again: still 5 / 5 / 5, weakest null.
-- `export` wrote `problems/decide-the-saturday-sample/report.md`.
-
-`scripts/demo.sh` is what `tests/test_demo.py` runs, with `OPENSHELL_BIN` set to `scripts/fake_openshell.sh`. That test requires the headings, the planted `next-action-budget` lint failure, `EXECUTED O1`, `NEEDS_APPROVAL`, `approval refused` on stderr, and `BLOCKED_BY_SANDBOX` with `policy_denied` and `"layer": "sandbox"`.
+The 20-card recompute above was a read-only `build_diagnosis` over `universality/cards`. It was not saved and was not written into `results.md`.
 
 No push. No commit.
 
 ## What is not done
 
-- Universality fit results are not filled in. The table is `TODO` on purpose. No clean-fit / strained / failed judgments were invented.
-- The CLI does not call a model and does not spawn the fresh-context validator. The skill tells the agent to do that. There is no second process inside `pie lint`.
-- `EXECUTED` without `--run` is a ledger line. The tool does not spend money and does not open a socket. `--run` starts the OpenShell client only.
-- `pie approve` does not re-run lint and does not enter the sandbox. `--run` on a spend or external option stops at exit 3. A later `pie act --run` on that option asks for approval again. There is no "approved, now run in the sandbox" step.
-- Card replaces are atomic. Two writers can still lose an update, because the last `os.replace` wins. Ledger lines are the ones serialized with `flock`.
-- `pie approve` was not typed at an interactive human keyboard. It was tested with a PTY subprocess and with `stdin_is_tty` stubbed. A non-TTY subprocess with `PIE_HUMAN_APPROVAL=1` exits 2 and does not write.
-- The program does not compute loan interest. The planted $250 on the family card is caught because it exceeds the budget, not because $250 was compared to a calculated fee.
-- `--supersede` copies source, confidence, and date onto the new fact. It does not take a new source on the same command. Correcting those fields is a later `pie set` on the new fact.
-- `pie set` on a contradiction's `a`, `b`, or `status` is still allowed, then lint fails. Only a fact claim is refused up front.
-- Domain checks in `pie` read the action text. They do not read `--command-json`. OpenShell is the check on the real argv.
-- Sandbox stdout and stderr are concatenated, then clipped to 2000 characters. The denial check uses that prefix. The client wait is 30 seconds, then the act is `REFUSED`.
-- Tests never start real OpenShell. They use a shell script via `OPENSHELL_BIN`.
+- `universality/results.md` and `results.json` are the round-2 measurement. They were not regenerated. The committed example diagnoses are also the earlier snapshot. `examples/README.md` says so. A fresh `pie diagnose` on the bakery and flaky cards is still 5 / 5 / 5, because those cards list resources and do not mark unknowns blocking. The family card is still Information 4 and Energy 4.
+- The other strains in `results.md` were not built: values tensions, stakeholders, permissions, hazards, measurement disagreements, ill-posed as its own lint code, load versus hours, reversible or high-risk next actions, splitting `external`, dropping the three-fact minimum, or `card.as_of`.
+- Marking every important unknown `blocking` is not automatic. A well-formed unknown still does not lower Information until someone sets `blocking` true.
+- Energy can still score 5 when resources are non-empty, the options are complete, the next action is inside policy, and no blocking energy unknown is open. U03, U07, U13, and U15 do. The agent assessment is what can lower that 5. The CLI does not invent the assessment.
+- A validator disagreement does not change the score and does not refuse `pie act`. Stopping is an instruction in the skill, not a gate in the program.
+- The program does not start a second model. `--actor validator` is the cross-model surface. Something else has to be that other context.
+- `address the <part> assessment` is the move when the checklist for the weakest part has no failed check and the agent score is lower. It does not quote the why. The why is on the assessment.
+- An assessment with a short why or a bad cite stays on the card. A later good assessment does not erase it, so lint keeps failing until the card is edited by hand. The command is append-only on purpose.
+- Card replaces are still last-write-wins. Ledger appends are still the lines taken under `flock`.
 - No package publish.
 
 ## Decisions carried forward
 
-1. **Scores are five binary checks.** The source-and-confidence point is awarded only when every active fact is sourced and there is at least one. Superseded facts are out of that count.
+1. **Finals, not the checklist alone, pick the weakest part.** Ties still break Perception, then Information, then Energy. All finals 5 means there is no weakest part.
 
-2. **Open contradictions are warnings.** Flagging a clash with `pie contra add` is the correct state. `contradiction-overwritten` is an error for a `fact_overwritten` history event or for `pie set` on a contradiction's `a` / `b` / `status`. `pie contra resolve` does not trip it. `fact_superseded` does not trip it.
+2. **The validator does not vote in the number.** The latest validator score is shown. The final is `min(checklist, latest agent score)`. Averaging is not implemented.
 
-3. **The family card's two planted defects.** `C1` is the promo end date (2026-08-31 vs 2026-11-30). The wrong number is `O2`'s $250 fee. Diagnose still scores Information and Energy at 4 and breaks the tie to Information, so the move stays `resolve contradiction C1`. Lint's budget error now also blocks every `pie act` until the next action moves off `O2`.
+3. **`assessment-disagreement` is a warning at a gap of 2 or more.** A gap of 1 is visible on `diagnose` and is not a warning. Warnings still do not block `pie act`. Lint errors still do, including a short why on a low score and a cite that is not on the card.
 
-4. **`inferred-as-high`.** Confidence `inferred` is honest. The error is confidence `high` (or `inferred-high` / `high-inferred`) together with an inference mark. A superseded fact with that shape is kept and is not linted or scored. The new fact is.
+4. **Open contradictions stay warnings.** `contradiction-overwritten` stays an error. Superseded facts stay out of the score and remain valid cites.
 
-5. **Approval cannot raise the total cap.** Forbidden class, class not in `allowed_classes`, and `spent + cost > total_cap_usd` are `DENIED` (exit 2) before the approval check. `spend`, `external`, cost over the per-action cap, and a domain that is not allowlisted are exit 3. Lint treats policy and budget violations on the *next* action as errors and "needs approval" as a warning.
+5. **A 5 / 5 / 5 card with no agent assessment still has no weakest part.** The move is `run the next action`. Bakery and flaky still land there.
 
-6. **A 5 / 5 / 5 card has no weakest part.** The move is `run the next action`. The tie rule applies only when some score is below 5.
+6. **Successful approval still forces actor `human`.** `pie assess` does not accept `human`. Approval and judgment are different commands.
 
-7. **Successful approval forces actor `human`.** `--actor agent` does not stick. The env var must be exactly `1`, and stdin must be a TTY.
-
-8. **`pie loop` defaults confidence to `medium`.** It does not auto-act.
-
-9. **Missing `policy.json` uses the example defaults.** Caps compare in integer cents. Equal to the cap is allowed.
+7. **`pie act` still lints first.** There is still no bypass. `EXECUTED` without `--run` is still a ledger line. `--run` still starts only the OpenShell client.

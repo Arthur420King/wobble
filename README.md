@@ -35,7 +35,7 @@ python3 -m pie loop decide-the-saturday-sample --result "The four Saturday total
 python3 -m pie export decide-the-saturday-sample
 ```
 
-Cards land in `./problems/<id>/`. `diagnose` prints a 0–5 score for each part, the weakest part, and one move. When every part scores 5, `weakest` is null and the move is `run the next action`. Otherwise the lowest score wins, and ties break Perception, then Information, then Energy. `lint` prints `ok` when there is no error. `act` runs lint first. A lint error refuses the action (exit 1, ledger `REFUSED`). Warnings do not block. `act` without `--run` prints `EXECUTED O1` and writes a ledger line. It does not perform the step. `act --run` performs the option command only inside an OpenShell sandbox, and only after lint, policy, and approval all pass. The quickstart points `OPENSHELL_BIN` at `scripts/fake_openshell.sh` and sets `PIE_SANDBOX`. That fake prints `200` for a GET. A POST prints the OpenShell denial JSON, and `pie` records `BLOCKED_BY_SANDBOX` and exits 4. If `PIE_SANDBOX` is unset, `--run` refuses with exit 2 and the text `will not run outside a sandbox`. `scripts/demo.sh` walks the fictional family-loan card through the same layers. `loop` stores what happened as a fact and diagnoses again. `export` writes `problems/<id>/report.md`.
+Cards land in `./problems/<id>/`. `diagnose` prints a checklist score (rubric), any judgment, and a final score for each part, then the weakest part and one move. The final score is the checklist score, or the minimum of that score and the latest agent assessment when one exists. A validator assessment is shown and does not change the final. When every final score is 5, `weakest` is null and the move is `run the next action`. Otherwise the lowest final wins, and ties break Perception, then Information, then Energy. `lint` prints `ok` when there is no error. `act` runs lint first. A lint error refuses the action (exit 1, ledger `REFUSED`). Warnings do not block. `act` without `--run` prints `EXECUTED O1` and writes a ledger line. It does not perform the step. `act --run` performs the option command only inside an OpenShell sandbox, and only after lint, policy, and approval all pass. The quickstart points `OPENSHELL_BIN` at `scripts/fake_openshell.sh` and sets `PIE_SANDBOX`. That fake prints `200` for a GET. A POST prints the OpenShell denial JSON, and `pie` records `BLOCKED_BY_SANDBOX` and exits 4. If `PIE_SANDBOX` is unset, `--run` refuses with exit 2 and the text `will not run outside a sandbox`. `scripts/demo.sh` walks the fictional family-loan card through the same layers. `loop` stores what happened as a fact and diagnoses again. `export` writes `problems/<id>/report.md`.
 
 `python3 -m pie` and, after `pip install -e .`, the `pie` command are the same program. `--json` works on every command, in any position. `--root DIR` or `PIE_ROOT` moves the data directory.
 
@@ -61,11 +61,13 @@ pie show <id> [--md]
 pie list
 pie set <id> <dotted.path> <value> [--supersede]
 pie fact add <id> --claim --source --confidence [--date]
-pie unknown add <id> --question --fills
+pie unknown add <id> --question --fills [--blocking]
+pie unknown resolve <id> <uid> --note
 pie contra add <id> --a --b
 pie contra resolve <id> <cid> --note
 pie option add <id> --action --cost --hours --risk --reversible --class [--command-json '[...]']
 pie next <id> <option_id> --why
+pie assess <id> --part perception|information|energy --score 0-5 --why "..." [--cite F1,U2,O1,C1]
 pie diagnose <id>
 pie lint <id>
 pie act <id> --option <oid> [--run]
@@ -76,17 +78,25 @@ pie export <id>
 
 `pie set` paths include `perception.goal`, `perception.success_test`, `perception.priorities`, `perception.non_goals`, `information.constraints`, `energy.resources`, `status` (`open`, `solved`, `abandoned`), and `title`. List values are JSON arrays of strings. Setting `information.facts.<id>.claim` is refused (exit 1) unless `--supersede` is given. `--supersede` keeps the old fact, sets `status` to `superseded` and `superseded_by` to the new fact id, and appends a new fact with the corrected claim and the same source, confidence, and date. Superseded facts stay on the card and are left out of diagnose scoring and out of fact lint. Flag a clash with `pie contra add`. Resolve it with `pie contra resolve`. A history event `fact_overwritten`, or `pie set` on a contradiction's `a`, `b`, or `status`, is still the lint error `contradiction-overwritten`.
 
+`pie unknown add --blocking` stores `blocking: true` and `status: open`. Without the flag, `blocking` is false. `pie unknown resolve` sets `status` to `resolved` and stores the note. Cards written before those fields still load: a missing `blocking` is false, and a missing `status` is open. `pie assess` appends to `card.assessments[part]`. It does not overwrite earlier judgments. `--actor` is the global flag. `assess` accepts `agent` (the default) or `validator`. `human` and `system` are rejected. `--cite` may be repeated or comma-separated. A bad cite is stored and then reported by lint.
+
 ## Rubric
 
-Each part scores one point per check, maximum 5. The same card always gets the same score. When every score is 5, `weakest` is null and the move is `run the next action`. Otherwise the lowest score wins. Ties break Perception, then Information, then Energy. Superseded facts are not counted.
+The checklist is deterministic. Perception and Information have five checks. Energy has seven. The score starts at 5. Each failed check subtracts one. The score does not go below 0. For a part with five checks, that is the number of passes. For Energy, one miss (an empty resource list, for example) leaves a 4, and two misses leave a 3. When every **final** score is 5, `weakest` is null and the move is `run the next action`. Otherwise the lowest final wins. Ties break Perception, then Information, then Energy. Superseded facts are not counted.
 
-Perception: goal present; success test present; success test measurable (a number, a date, a threshold such as "at least", or an explicit yes/no test); at least one priority; at least one non-goal.
+Perception: goal present; success test present; success test measurable; at least one priority; at least one non-goal. A success test is measurable when it has a digit, a number word (`one` through `ten`, `dozen`, `zero`, `none`), a threshold (`at least`, `at most`, `no more than`, `no fewer than`, `greater than`, `less than`, `fewer than`, `or more`, `or fewer`, `threshold`), `every` or `each`, an explicit yes/no test (`yes/no`, `yes or no`, `pass/fail`, `true or false`), or an `observable:` prefix. `everyone`, `someone`, and `nonetheless` do not count. `eleven` is not in the number-word list.
 
-Information: at least three facts; every fact has a source and a confidence in `high|medium|low|inferred`; no fact is an inference labelled high; no open contradiction; every unknown has a question and a `fills` part. A tracked unknown does not lower the score. The evidence line for sources shows the fraction, for example `4/4`. The point is awarded only when that share is 1 and there is at least one fact.
+Information: at least three facts; every fact has a source and a confidence in `high|medium|low|inferred`; no fact is an inference labelled high; no open contradiction; no unknown with `blocking: true` is still open (`no-blocking-unknown`). A tracked unknown does not earn the point and does not lower it. The evidence line does not say "unknowns are tracked". The source line shows the fraction, for example `4/4`. That point is awarded only when the share is 1 and there is at least one fact.
 
-Energy: at least two options; every option has cost, time, risk, reversible, and class; next action points at an option and has a why; that option's class is allowed and not forbidden; its cost fits in the remaining total budget.
+Energy: at least two options; every option has cost, time, risk, reversible, and class; next action points at an option and has a why; that option's class is allowed and not forbidden; its cost fits in the remaining total budget; `energy.resources` is non-empty (`feasibility-resources`); no unknown with `fills` energy and `blocking: true` is unresolved (`no-blocking-energy-unknown`). An open blocking unknown of any `fills` also fails the Information check, so an energy-blocking unknown lowers both parts.
 
-The single move follows the weakest part: `sharpen the goal`, `make the success test measurable`, `resolve contradiction C1`, `relabel inferred fact F1`, `add sourced facts`, `add at least two costed options`, `pick next action`, `pick a next action within policy and budget`, and so on. An open contradiction outranks other information gaps.
+The single move follows the weakest part: `sharpen the goal`, `make the success test measurable`, `resolve contradiction C1`, `relabel inferred fact F1`, `add sourced facts`, `answer unknown U1`, `add at least two costed options`, `name the resources`, `pick next action`, `pick a next action within policy and budget`, and so on. An open contradiction outranks other information gaps. If the checklist for the weakest part is already full and an agent assessment is what pulled the final score down, the move is `address the <part> assessment`.
+
+## Judgment
+
+`pie assess` appends `{score, why, cites, actor, ts}` to `assessments[part]`. The latest entry for an actor is the one that counts. The final score of a part is `min(rubric, latest agent score)` when an agent has assessed, and the rubric score otherwise. The latest validator assessment is stored and printed. It does not lower or raise the final score. `pie diagnose` prints rubric, judgment, and final on one line per part, and says when the validator disagrees, including the gap. `scores` in JSON is the final. `rubric`, `judgment`, `final`, `disagreement`, and `assessment_disagreement` are also on the diagnosis. `assessment_disagreement` lists parts whose latest agent and validator scores differ by 2 or more.
+
+A fresh-context validator is a different actor (`--actor validator`), and the skill asks for a different model when one is available. The program does not call a model.
 
 ## Lint
 
@@ -101,8 +111,13 @@ Errors exit 1. Warnings do not.
 | ERROR | `unmeasurable-success-test` | success test empty or not measurable |
 | ERROR | `next-action-policy` | next action missing or its class is forbidden or not allowed |
 | ERROR | `next-action-budget` | next action costs more than the remaining total budget |
+| ERROR | `assessment-why-short` | an assessment scored 3 or below has a why shorter than 20 characters |
+| ERROR | `assessment-unknown-cite` | a cite is not an id on the card (facts, including superseded facts, unknowns, options, contradictions) |
 | WARN | `open-contradiction` | a contradiction is open (this is the correct way to flag one) |
 | WARN | `next-action-needs-approval` | spend, external, over the per-action cap, or a domain that is not allowlisted |
+| WARN | `assessment-disagreement` | the latest agent score and the latest validator score on the same part differ by 2 or more |
+
+A disagreement is a warning. It does not change the final score, and it does not by itself refuse `pie act`. The skill tells the agent to stop and show the human both judgments instead of averaging them. A gap of 1 is printed by `diagnose` and does not warn.
 
 An inference mark is the word `inferred`, `inference`, `inferring`, or `infer` in the source, a claim that starts with `[inferred]`, or `"inferred": true` on the fact. Confidence `inferred` by itself is the honest label.
 
@@ -138,7 +153,7 @@ universality/         20 unscored problem statements
 policy.example.json
 ```
 
-The skill in `skills/pie-solver/SKILL.md` is the working loop for an agent: fill sources, diagnose, work only the weakest part, ask at most three tagged questions, send a fresh context to run lint, gate one action, and loop. The worker does not audit itself.
+The skill in `skills/pie-solver/SKILL.md` is the working loop for an agent: fill sources, diagnose, work only the weakest part, ask at most three tagged questions, lint, record one `pie assess` per part with cites, send a fresh context (a different model when one is available) to lint and `pie assess --actor validator`, surface a disagreement of 2 or more to the human instead of averaging it, gate one action, and loop. The worker does not audit itself.
 
 ## Tests
 

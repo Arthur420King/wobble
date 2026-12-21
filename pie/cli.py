@@ -13,6 +13,7 @@ from typing import Any, TextIO
 from pie import __version__
 from pie.card import (
     ACTORS,
+    add_assessment,
     add_contradiction,
     add_fact,
     add_option,
@@ -28,6 +29,7 @@ from pie.card import (
     parse_command_json,
     record,
     resolve_contradiction,
+    resolve_unknown,
     save_card,
     set_field,
     set_next,
@@ -193,6 +195,15 @@ def build_parser() -> PieParser:
     unknown_add.add_argument("id")
     unknown_add.add_argument("--question", required=True)
     unknown_add.add_argument("--fills", required=True)
+    unknown_add.add_argument(
+        "--blocking",
+        action="store_true",
+        help="this unknown blocks a decision until it is resolved",
+    )
+    unknown_resolve = unknown_sub.add_parser("resolve")
+    unknown_resolve.add_argument("id")
+    unknown_resolve.add_argument("uid")
+    unknown_resolve.add_argument("--note", required=True)
 
     contra = sub.add_parser("contra", help="contradiction commands")
     contra_sub = contra.add_subparsers(dest="contra_cmd", required=True, parser_class=PieParser)
@@ -219,6 +230,18 @@ def build_parser() -> PieParser:
         "--command-json",
         dest="command_json",
         help="argv as a JSON list of strings, run only inside an OpenShell sandbox",
+    )
+
+    assess = sub.add_parser("assess", help="append a judgment on one part")
+    assess.add_argument("id")
+    assess.add_argument("--part", required=True)
+    assess.add_argument("--score", required=True, type=int)
+    assess.add_argument("--why", required=True)
+    assess.add_argument(
+        "--cite",
+        action="append",
+        default=[],
+        help="evidence ids, comma-separated or repeated (F1,U2,O1,C1)",
     )
 
     nxt = sub.add_parser("next", help="choose the next action")
@@ -345,9 +368,35 @@ def cmd_fact(args: argparse.Namespace, ctx: Ctx) -> int:
 
 
 def cmd_unknown(args: argparse.Namespace, ctx: Ctx) -> int:
-    card = add_unknown(ctx.root, args.id, args.question, args.fills, ctx.actor)
+    if args.unknown_cmd == "resolve":
+        card = resolve_unknown(ctx.root, args.id, args.uid, args.note, ctx.actor)
+        return emit(
+            ctx,
+            {"ok": True, "id": card["id"], "unknown": args.uid, "status": "resolved"},
+            f"resolved {args.uid}",
+        )
+    card = add_unknown(
+        ctx.root,
+        args.id,
+        args.question,
+        args.fills,
+        ctx.actor,
+        blocking=bool(args.blocking),
+    )
     unknown = card["information"]["unknowns"][-1]
     return emit(ctx, {"ok": True, "id": card["id"], "unknown": unknown}, f"added {unknown['id']}")
+
+
+def cmd_assess(args: argparse.Namespace, ctx: Ctx) -> int:
+    cites = parse_cites(args.cite)
+    card = add_assessment(ctx.root, args.id, args.part, args.score, args.why, cites, ctx.actor)
+    part = args.part.strip().lower()
+    entry = card["assessments"][part][-1]
+    return emit(
+        ctx,
+        {"ok": True, "id": card["id"], "part": part, "assessment": entry},
+        f"assessed {part} {entry['score']}",
+    )
 
 
 def cmd_contra(args: argparse.Namespace, ctx: Ctx) -> int:
@@ -680,20 +729,58 @@ def cmd_export(args: argparse.Namespace, ctx: Ctx) -> int:
 
 
 def format_diagnosis(diagnosis: dict[str, Any]) -> str:
-    scores = diagnosis["scores"]
-    lines = [
-        f"perception: {scores['perception']}",
-        f"information: {scores['information']}",
-        f"energy: {scores['energy']}",
-        f"weakest: {weakest_text(diagnosis)}",
-        f"move: {diagnosis['move']}",
-        "evidence:",
-    ]
+    rubric = diagnosis.get("rubric") or diagnosis["scores"]
+    judgment = diagnosis.get("judgment") or {}
+    gaps = diagnosis.get("disagreement") or {}
+    lines = []
+    for part in ("perception", "information", "energy"):
+        entry = judgment.get(part) or {}
+        lines.append(
+            f"{part}: rubric {rubric[part]}, "
+            f"{_judgment_text(entry.get('agent'), entry.get('validator'), gaps.get(part))}, "
+            f"final {diagnosis['scores'][part]}"
+        )
+    lines.extend(
+        [
+            f"weakest: {weakest_text(diagnosis)}",
+            f"move: {diagnosis['move']}",
+            "evidence:",
+        ]
+    )
     for part in ("perception", "information", "energy"):
         lines.append(f"  {part}:")
         for item in diagnosis["evidence"][part]:
             lines.append(f"    {item}")
     return "\n".join(lines) + "\n"
+
+
+def _judgment_text(agent: Any, validator: Any, gap: Any) -> str:
+    pieces: list[str] = []
+    if agent is not None:
+        pieces.append(f"agent {agent}")
+    if validator is not None:
+        pieces.append(f"validator {validator}")
+    if not pieces:
+        return "judgment none"
+    text = "judgment " + ", ".join(pieces)
+    if agent is not None and validator is not None:
+        if gap:
+            text += f", validator disagrees by {gap}"
+        else:
+            text += ", validator agrees"
+    elif validator is not None:
+        text += ", validator not applied"
+    return text
+
+
+def parse_cites(values: list[str] | None) -> list[str]:
+    cites: list[str] = []
+    for raw in values or []:
+        for piece in str(raw).split(","):
+            text = piece.strip()
+            if text:
+                cites.append(text)
+    return cites
 
 
 HANDLERS = {
@@ -706,6 +793,7 @@ HANDLERS = {
     "contra": cmd_contra,
     "option": cmd_option,
     "next": cmd_next,
+    "assess": cmd_assess,
     "diagnose": cmd_diagnose,
     "lint": cmd_lint,
     "act": cmd_act,

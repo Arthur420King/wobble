@@ -100,6 +100,8 @@ def fill_energy(root: Path, problem_id: str) -> None:
         assert code == 0, err
     code, _, err = invoke(root, "next", problem_id, "O1", "--why", "Look before editing")
     assert code == 0, err
+    code, _, err = invoke(root, "set", problem_id, "energy.resources", '["one afternoon"]')
+    assert code == 0, err
 
 
 def strong_card(root: Path, title: str = "Strong sample") -> str:

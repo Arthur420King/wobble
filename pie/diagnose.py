@@ -1,10 +1,17 @@
 """Deterministic Perception / Information / Energy rubric.
 
-Each part scores 0 to 5, one point per check. When every score is 5, weakest
-is null and the move is "run the next action". Otherwise ties break toward
-Perception, then Information, then Energy. The same card and policy always
-produce the same scores, evidence, weakest part, and move. Facts with
-status superseded are memory and are left out of the score.
+Perception and Information have five checks. Energy has seven. The checklist
+score starts at 5 and loses one point per failed check, and it does not go
+below 0. For five checks that is the number of passes. For Energy, an empty
+resource list or an open blocking energy unknown can pull a previously
+perfect hygiene score down. When every final score is 5, weakest is null and
+the move is "run the next action". Otherwise ties break toward Perception,
+then Information, then Energy.
+
+The final score of a part is the checklist score, or the minimum of that
+score and the latest agent assessment when one exists. A validator assessment
+is shown and never changes the final score. Facts with status superseded are
+memory and are left out of the score.
 """
 
 from __future__ import annotations
@@ -14,11 +21,16 @@ from typing import Any
 
 from pie.card import (
     active_facts,
+    assessment_score,
     fact_is_sourced,
     id_sort_key,
     inferred_marked_high,
+    latest_assessment,
     next_option,
     option_is_complete,
+    unknown_fills,
+    unknown_is_blocking,
+    unknown_is_resolved,
     unknown_is_well_formed,
 )
 from pie.ledger import executed_spend, read_events
@@ -32,18 +44,42 @@ _THRESHOLD = re.compile(
     re.IGNORECASE,
 )
 _YESNO = re.compile(r"\b(yes/no|yes or no|pass/fail|true or false)\b", re.IGNORECASE)
+_NUMBER_WORD = re.compile(
+    r"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|dozen|zero|none)\b",
+    re.IGNORECASE,
+)
+_EACH = re.compile(r"\b(?:every|each)\b", re.IGNORECASE)
+_OBSERVABLE = re.compile(r"^\s*observable\s*:", re.IGNORECASE)
+_MEASURABLE_OK = (
+    "success_test has a number, number word, date, threshold, every/each, yes/no, or observable: test"
+)
+_MEASURABLE_BAD = (
+    "success_test has no number, number word, date, threshold, every/each, yes/no, or observable: test"
+)
 
 
 def is_measurable(text: str) -> bool:
-    """A success test is measurable when it has a number, date, threshold, or yes/no test."""
+    """A success test is measurable when a reader can check it without inventing a scale.
+
+    Accepted signals: a digit, a number word from one through ten (plus dozen,
+    zero, and none), a date (digits already cover it), a threshold phrase
+    (including "at least" and "no more than"), "every" or "each", an explicit
+    yes/no test, or an "observable:" prefix.
+    """
     if not text or not str(text).strip():
         return False
     body = str(text)
     if re.search(r"\d", body):
         return True
+    if _NUMBER_WORD.search(body):
+        return True
+    if _EACH.search(body):
+        return True
     if _THRESHOLD.search(body):
         return True
     if _YESNO.search(body):
+        return True
+    if _OBSERVABLE.search(body):
         return True
     return False
 
@@ -58,15 +94,27 @@ def build_diagnosis(card: dict[str, Any], policy: dict[str, Any], spent_usd: flo
     perception_score, perception_evidence = score_perception(card)
     information_score, information_evidence = score_information(card)
     energy_score, energy_evidence = score_energy(card, policy, spent_usd)
-    scores = {
+    rubric = {
         "perception": perception_score,
         "information": information_score,
         "energy": energy_score,
     }
-    weakest = weakest_part(scores)
-    move = recommend_move(card, policy, spent_usd, weakest)
+    judgment, disagreement, validator_disagrees = _judgment(card)
+    final = {
+        part: _final_score(rubric[part], judgment[part]["agent"])
+        for part in PARTS
+    }
+    weakest = weakest_part(final)
+    move = recommend_move(card, policy, spent_usd, weakest, rubric)
+    disagreed = [part for part in PARTS if (disagreement.get(part) or 0) >= 2]
     return {
-        "scores": scores,
+        "scores": dict(final),
+        "rubric": rubric,
+        "judgment": judgment,
+        "final": dict(final),
+        "disagreement": disagreement,
+        "validator_disagrees": validator_disagrees,
+        "assessment_disagreement": disagreed,
         "evidence": {
             "perception": perception_evidence,
             "information": information_evidence,
@@ -75,6 +123,32 @@ def build_diagnosis(card: dict[str, Any], policy: dict[str, Any], spent_usd: flo
         "weakest": weakest,
         "move": move,
     }
+
+
+def _final_score(rubric_score: int, agent_score: int | None) -> int:
+    if agent_score is None:
+        return rubric_score
+    return min(rubric_score, agent_score)
+
+
+def _judgment(
+    card: dict[str, Any],
+) -> tuple[dict[str, dict[str, int | None]], dict[str, int | None], dict[str, bool]]:
+    judgment: dict[str, dict[str, int | None]] = {}
+    disagreement: dict[str, int | None] = {}
+    disagrees: dict[str, bool] = {}
+    for part in PARTS:
+        agent = assessment_score(latest_assessment(card, part, "agent"))
+        validator = assessment_score(latest_assessment(card, part, "validator"))
+        judgment[part] = {"agent": agent, "validator": validator}
+        if agent is None or validator is None:
+            disagreement[part] = None
+            disagrees[part] = False
+        else:
+            gap = abs(agent - validator)
+            disagreement[part] = gap
+            disagrees[part] = gap > 0
+    return judgment, disagreement, disagrees
 
 
 def score_perception(card: dict[str, Any]) -> tuple[int, list[str]]:
@@ -91,9 +165,7 @@ def score_perception(card: dict[str, Any]) -> tuple[int, list[str]]:
         (
             "success-test-measurable",
             is_measurable(test),
-            "success_test has a number, date, threshold, or yes/no test"
-            if is_measurable(test)
-            else "success_test has no number, date, threshold, or yes/no test",
+            _MEASURABLE_OK if is_measurable(test) else _MEASURABLE_BAD,
         ),
         (
             "priorities",
@@ -117,7 +189,7 @@ def score_information(card: dict[str, Any]) -> tuple[int, list[str]]:
     sourced = sum(1 for fact in facts if fact_is_sourced(fact))
     open_items = [item for item in contras if item.get("status") != "resolved"]
     inferred = [fact for fact in facts if inferred_marked_high(fact)]
-    blocking = [item for item in unknowns if not unknown_is_well_formed(item)]
+    blocking_open = _open_blocking(unknowns, fills=None)
     checks = [
         (
             "three-facts",
@@ -144,13 +216,11 @@ def score_information(card: dict[str, Any]) -> tuple[int, list[str]]:
             else "open contradictions: " + ", ".join(str(item.get("id")) for item in open_items),
         ),
         (
-            "unknowns-not-blocking",
-            not blocking,
-            "unknowns are tracked"
-            if unknowns and not blocking
-            else "no blocking unknowns"
-            if not blocking
-            else "blocking unknowns: " + ", ".join(str(item.get("id")) for item in blocking),
+            "no-blocking-unknown",
+            not blocking_open,
+            "no open blocking unknowns"
+            if not blocking_open
+            else "open blocking unknowns: " + _id_list(blocking_open),
         ),
     ]
     return _tally(checks)
@@ -181,6 +251,11 @@ def score_energy(
             + ("<=" if within else ">")
             + f" remaining ${money(remaining_usd(spent_usd, policy))}"
         )
+    has_resources = _nonempty(energy.get("resources"))
+    blocking_energy = _open_blocking(
+        card.get("information", {}).get("unknowns", []),
+        fills="energy",
+    )
     checks = [
         (
             "two-options",
@@ -203,12 +278,28 @@ def score_energy(
         ),
         ("next-in-policy", next_set and in_policy, policy_detail),
         ("next-within-budget", next_set and within, budget_detail),
+        (
+            "feasibility-resources",
+            has_resources,
+            "resources are listed" if has_resources else "no resources listed",
+        ),
+        (
+            "no-blocking-energy-unknown",
+            not blocking_energy,
+            "no open blocking energy unknowns"
+            if not blocking_energy
+            else "open blocking energy unknowns: " + _id_list(blocking_energy),
+        ),
     ]
     return _tally(checks)
 
 
 def recommend_move(
-    card: dict[str, Any], policy: dict[str, Any], spent_usd: float, weakest: str | None
+    card: dict[str, Any],
+    policy: dict[str, Any],
+    spent_usd: float,
+    weakest: str | None,
+    rubric: dict[str, int] | None = None,
 ) -> str:
     if weakest is None:
         return "run the next action"
@@ -219,6 +310,10 @@ def recommend_move(
     }[weakest]
     if move:
         return move
+    agent = assessment_score(latest_assessment(card, weakest, "agent"))
+    rubric_score = None if rubric is None else rubric.get(weakest)
+    if agent is not None and rubric_score is not None and agent < rubric_score:
+        return f"address the {weakest} assessment"
     if isinstance(card.get("energy", {}).get("next_action"), dict):
         return "run the next action"
     return "pick next action"
@@ -252,8 +347,11 @@ def information_move(card: dict[str, Any]) -> str | None:
             return f"add source and confidence to {fact.get('id')}"
     if len(facts) < 3:
         return "add sourced facts"
+    blocking = _open_blocking(info.get("unknowns", []), fills=None)
+    if blocking:
+        return f"answer unknown {blocking[0].get('id')}"
     for unknown in info.get("unknowns", []):
-        if not unknown_is_well_formed(unknown):
+        if isinstance(unknown, dict) and not unknown_is_well_formed(unknown):
             return f"clarify unknown {unknown.get('id')}"
     return None
 
@@ -273,6 +371,11 @@ def energy_move(card: dict[str, Any], policy: dict[str, Any], spent_usd: float) 
     cost = float(option.get("cost_usd") or 0)
     if not _class_allowed(option, policy) or over_total(spent_usd, cost, policy):
         return "pick a next action within policy and budget"
+    if not _nonempty(card["energy"].get("resources")):
+        return "name the resources"
+    blocking = _open_blocking(card.get("information", {}).get("unknowns", []), fills="energy")
+    if blocking:
+        return f"answer unknown {blocking[0].get('id')}"
     return None
 
 
@@ -293,6 +396,8 @@ def apply_diagnosis(root: Any, problem_id: str, actor: str) -> dict[str, Any]:
             "weakest": diagnosis["weakest"],
             "move": diagnosis["move"],
             "scores": diagnosis["scores"],
+            "rubric": diagnosis["rubric"],
+            "final": diagnosis["final"],
         },
     )
     save_card(root, card)
@@ -310,12 +415,37 @@ def _nonempty(items: Any) -> bool:
     return isinstance(items, list) and any(str(item).strip() for item in items)
 
 
+def _open_blocking(unknowns: Any, fills: str | None) -> list[dict[str, Any]]:
+    found: list[dict[str, Any]] = []
+    if not isinstance(unknowns, list):
+        return found
+    for item in unknowns:
+        if not isinstance(item, dict):
+            continue
+        if not unknown_is_blocking(item) or unknown_is_resolved(item):
+            continue
+        if fills is not None and unknown_fills(item) != fills:
+            continue
+        found.append(item)
+    found.sort(key=lambda item: id_sort_key(str(item.get("id") or "")))
+    return found
+
+
+def _id_list(items: list[dict[str, Any]]) -> str:
+    return ", ".join(str(item.get("id")) for item in items)
+
+
 def _tally(checks: list[tuple[str, bool, str]]) -> tuple[int, list[str]]:
+    """Score is 5 minus the number of failures, floored at 0.
+
+    Five checks make this the same as counting passes. Seven Energy checks
+    make each miss, including the two new ones, able to lower a 5.
+    """
     evidence: list[str] = []
-    score = 0
+    failures = 0
     for name, ok, detail in checks:
         mark = "PASS" if ok else "FAIL"
-        if ok:
-            score += 1
+        if not ok:
+            failures += 1
         evidence.append(f"{mark} {name}: {detail}")
-    return score, evidence
+    return max(0, 5 - failures), evidence

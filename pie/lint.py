@@ -5,8 +5,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from pie.card import inferred_marked_high
-from pie.diagnose import is_measurable
+from pie.card import (
+    assessment_lists,
+    assessment_score,
+    cite_ids,
+    inferred_marked_high,
+    latest_assessment,
+)
+from pie.diagnose import PARTS, is_measurable
 from pie.policy import approval_reasons, money, over_total, remaining_usd
 
 
@@ -30,6 +36,7 @@ def lint_card(
     findings.extend(_success_test(card))
     findings.extend(_contradictions(card))
     findings.extend(_next_action(card, policy, spent_usd))
+    findings.extend(_assessments(card))
     findings.sort(key=lambda item: (0 if item.level == "ERROR" else 1, item.code, item.item_id))
     return findings
 
@@ -189,4 +196,57 @@ def _next_action(
                 "; ".join(reasons),
             )
         )
+    return findings
+
+
+_WHY_MIN = 20
+
+
+def _assessments(card: dict[str, Any]) -> list[Finding]:
+    """Judgment hygiene. A validator disagreement is a warning, not a blended score."""
+    findings: list[Finding] = []
+    known = cite_ids(card)
+    lists = assessment_lists(card)
+    for part in PARTS:
+        items = [item for item in lists.get(part, []) if isinstance(item, dict)]
+        for item in items:
+            score = assessment_score(item)
+            why = str(item.get("why") or "").strip()
+            actor = str(item.get("actor") or "assessment")
+            if score is not None and score <= 3 and len(why) < _WHY_MIN:
+                findings.append(
+                    Finding(
+                        "ERROR",
+                        f"assessments.{part}",
+                        "assessment-why-short",
+                        f"{actor} {part} score {score} needs a why of at least {_WHY_MIN} characters",
+                    )
+                )
+            cites = item.get("cites") or []
+            if isinstance(cites, str):
+                cites = [cites]
+            if isinstance(cites, list):
+                for cite in cites:
+                    cite_id = str(cite).strip()
+                    if cite_id and cite_id not in known:
+                        findings.append(
+                            Finding(
+                                "ERROR",
+                                cite_id,
+                                "assessment-unknown-cite",
+                                f"cite {cite_id} on {part} does not exist on the card",
+                            )
+                        )
+        agent = assessment_score(latest_assessment(card, part, "agent"))
+        validator = assessment_score(latest_assessment(card, part, "validator"))
+        if agent is not None and validator is not None and abs(agent - validator) >= 2:
+            gap = abs(agent - validator)
+            findings.append(
+                Finding(
+                    "WARN",
+                    f"assessments.{part}",
+                    "assessment-disagreement",
+                    f"{part} agent {agent} and validator {validator} differ by {gap}",
+                )
+            )
     return findings

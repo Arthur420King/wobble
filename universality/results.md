@@ -1,45 +1,81 @@
-# Universality results
+# Universality results (v2)
 
-The claim under test is that every problem has a meaningful home in three parts: Perception (goal and what matters), Information (what is known and unknown), and Energy (what can be done).
+v2 discriminates more than v1 and still does not discriminate well.
 
-On these 20 statements the parts have a usable home more often than not, and the claim is not established. Perception was CLEAN on 8, STRAINED on 11, and FAILED on 1. Information was CLEAN on 18, STRAINED on 2, and FAILED on 0. Energy was CLEAN on 14, STRAINED on 5, and FAILED on 1. Across 60 part grades that is 40 CLEAN, 18 STRAINED, and 2 FAILED.
+Perception is the weakest part on 14 of 20 cards. Information is weakest on 6. Energy is weakest on 0. Six distinct moves appear, against three in v1, when perception was weakest on all 20 and the only moves were `name non-goals`, `sharpen the goal`, and `make the success test measurable`. Energy's final score is below 5 on all 20 cards. In v1 it was 5 on all 20. The lower energy score never becomes the move.
 
-Diagnose named perception as the weakest part on all 20 cards, and energy scored 5 on all 20. The move was sensible for a human advisor on 5, partly sensible on 7, and not sensible on 8. The cards have a place for more of these problems than the recommended moves can steer. U09, the ill-posed sentence, still scores energy 5.
+The sensible-move count is 6 yes, 10 partly, and 4 no. v1 was 5 yes, 7 partly, and 8 no. Four grades changed: U03, U06, and U10 from no to partly, and U19 from no to yes. The other 16 grades are unchanged. The one move that names the advisor's question is U19, `answer unknown U2`. Five cards are told to address an assessment, which points at a judgment and does not name the unknown that judgment cited.
+
+The fit of the three parts is the same as v1, because the filings are the same substance. Across 60 part grades that is 40 CLEAN, 18 STRAINED, and 2 FAILED. The new scores answer a different question from the fit grades. A CLEAN energy home can still score 3 when the agent judges the action weak.
+
+## Comparison with v1
+
+| | v1 | v2 |
+| --- | --- | --- |
+| distinct weakest parts | 1 (perception on 20/20) | 2 (perception 14, information 6, energy 0) |
+| distinct moves | 3 | 6 |
+| energy final score below 5 | 0 cards | 20 cards |
+| sensible move | 5 yes, 7 partly, 8 no | 6 yes, 10 partly, 4 no |
+
+Energy finals in v2: 4 on 12 cards, 3 on 7 cards, and 2 on U09. No card scored 5, 1, or 0. Those 12 scores of 4 are a checklist cap or a modest assessment. They do not make energy the move. U03, U07, U13, and U15 name a resource, so their energy checklist can be 5. The agent still scored them 4, 3, 4, and 3. The final is the minimum, so those land at 4, 3, 4, and 3, and perception or information is lower still.
+
+Moves in v2:
+
+| move | cards | sensible grades |
+| --- | --- | --- |
+| `add sourced facts` | U01 | U01 no |
+| `sharpen the goal` | U02, U04, U07, U09, U11, U13, U14, U15, U20 | U02 yes, U04 partly, U07 yes, U09 partly, U11 yes, U13 yes, U14 yes, U15 partly, U20 no |
+| `address the information assessment` | U03, U05, U06, U10 | U03 partly, U05 partly, U06 partly, U10 partly |
+| `make the success test measurable` | U08, U16, U17, U18 | U08 no, U16 no, U17 partly, U18 partly |
+| `address the perception assessment` | U12 | U12 partly |
+| `answer unknown U2` | U19 | U19 yes |
+
+What the diagnosis fix changed on these cards, and what it did not:
+
+- Number words now count. U05 (`one`), U12 (`three`), and U19 (`one`) no longer fail measurability. Their v1 moves were `make the success test measurable`. Their v2 moves are an assessment fallback, an assessment fallback, and `answer unknown U2`.
+- An agent score can pull a part below a passing checklist. That is why information is weakest on U03, U05, U06, and U10, and why U09's energy final is 2 rather than 5.
+- A blocking unknown becomes the move only when that part is weakest and the earlier checklist failures are clear. That happened once, on U19. On U01 the earlier failure is `three-facts`, so the move is `add sourced facts`. On U08, U16, U17, and U20 the blocking unknown sits on a part that is not the weakest.
+- An empty goal still scores 0 or 1. No honest information or energy score in this set went that low except U09's information at 1, which still loses to perception at 0. The nine cards with no stated end still get `sharpen the goal`: U02, U04, U07, U09, U11, U13, U14, U15, and U20.
+- `run the next action` did not appear. It requires every final score to be 5. No card got there. U12's three finals are 4, and the tie breaks to perception.
 
 ## Method
 
-Each card was filled with `python3 -m pie --root universality/cards`. Facts use source `problem statement` and the filing date 2026-12-21, which is the day the statement was entered, not a date inside the scenario. Confidence is high on unqualified sentences and medium on "about", "most", and "keeps". Anything the sentence does not say is an unknown. No contradiction was added.
+Each card was filled with `python3 -m pie --root universality/cards-v2 --actor agent`. Facts use source `problem statement` and the filing date 2026-12-21, the day the statement was entered, not a date inside the scenario. Confidence is high on unqualified sentences and medium on `about`, `most`, and `keeps`. The goals, facts, unknowns, constraints, resources, options, and next actions are the v1 filings. No fact was invented to reach three. No contradiction was added. Number words were not rewritten as digits. Every cost is $0.
 
-A goal was set when the sentence states a want, a need, a decision, or a deadline-bound outcome. A bad state with no end got priorities and an empty goal. Number words were not rewritten as digits. Each card has three options. Every cost is $0 because no sentence prices an action. Hours, risk, reversible, and class describe the proposed action and are not facts. The next action is the least-committing step the sentence supports.
+An unknown was marked `--blocking` only when its answer would change which option a careful person selects, and the chosen next action does not itself collect that answer. Goal forks, the duty question, the worth-it criterion, the reduction rule, and who may close a decision met that test. An unknown the next action collects, such as U03's slow part of the script or U20's check that the kiln is off, was left non-blocking. U09's referent questions were left non-blocking so the card would not treat a non-denoting sentence as a real question.
 
-CLEAN means the part had a natural home for something the sentence contains. STRAINED means the content could be forced in or something important was lost. FAILED means the part has no meaningful home. The sensible-move grade is about the diagnose move, not about the 0-5 score.
+Blocking unknowns: U02 U1, U04 U3, U07 U2, U08 U3, U11 U1, U13 U1, U14 U3, U15 U2, U16 U1, U17 U2, U18 U2, U19 U2, U20 U3.
 
-## Summary
+After the card was filled, one `pie assess` was recorded for each part, actor `agent`, with a score, a why, and cites that exist on the card. The score is what the evidence supports. A stated goal with no non-goal in the sentence scored 4, not 5. No goal scored 0 or 1. A decision whose criterion is missing scored 2 or 3. A material unknown scored information 2 or 3 even when the facts are faithful. Energy scored 4 when the next action is the advisor's step and a means or a permission is unnamed, 3 when assent, capacity, permission, irreversibility, or a live hazard has no field, and 2 when the options only comment on the sentence. No part was given 5.
 
-| id | domain | perception | information | energy | sensible move |
-| --- | --- | --- | --- | --- | --- |
-| U01 | personal | CLEAN | CLEAN | CLEAN | no |
-| U02 | financial | STRAINED | CLEAN | CLEAN | yes |
-| U03 | technical | CLEAN | CLEAN | CLEAN | no |
-| U04 | social | STRAINED | CLEAN | STRAINED | partly |
-| U05 | health | CLEAN | CLEAN | CLEAN | partly |
-| U06 | civic | CLEAN | CLEAN | CLEAN | no |
-| U07 | creative | STRAINED | CLEAN | STRAINED | yes |
-| U08 | ethical | STRAINED | CLEAN | STRAINED | no |
-| U09 | ill-posed | FAILED | STRAINED | FAILED | partly |
-| U10 | education | CLEAN | CLEAN | CLEAN | no |
-| U11 | operations | STRAINED | CLEAN | CLEAN | yes |
-| U12 | housing | CLEAN | CLEAN | CLEAN | partly |
-| U13 | environment | STRAINED | CLEAN | CLEAN | yes |
-| U14 | product | STRAINED | CLEAN | CLEAN | yes |
-| U15 | time | STRAINED | CLEAN | STRAINED | partly |
-| U16 | career | CLEAN | CLEAN | CLEAN | no |
-| U17 | communication | STRAINED | CLEAN | CLEAN | partly |
-| U18 | logistics | STRAINED | CLEAN | CLEAN | partly |
-| U19 | measurement | CLEAN | STRAINED | CLEAN | no |
-| U20 | safety | STRAINED | CLEAN | STRAINED | no |
+Diagnose and lint were then run once per card. The final score is the minimum of the checklist and that agent score. The assessment cannot raise the checklist. U16 is the clear case: the agent scored perception 3 and the checklist scored it 2, so the final is 2. No validator assessment was recorded. The task asked for the agent actor. `assessment-disagreement` was not exercised.
 
-## Counts
+CLEAN means the part had a natural home for something the sentence contains. STRAINED means the content could be forced in or something important was lost. FAILED means the part has no meaningful home. The sensible-move grade is about the diagnose move. Yes means a human advisor would give that instruction or it names the question they would ask. Partly means the right family, with the question or the second actor missing. No means the instruction points at the wrong work.
+
+## Fit
+
+| id | domain | perception | information | energy |
+| --- | --- | --- | --- | --- |
+| U01 | personal | CLEAN | CLEAN | CLEAN |
+| U02 | financial | STRAINED | CLEAN | CLEAN |
+| U03 | technical | CLEAN | CLEAN | CLEAN |
+| U04 | social | STRAINED | CLEAN | STRAINED |
+| U05 | health | CLEAN | CLEAN | CLEAN |
+| U06 | civic | CLEAN | CLEAN | CLEAN |
+| U07 | creative | STRAINED | CLEAN | STRAINED |
+| U08 | ethical | STRAINED | CLEAN | STRAINED |
+| U09 | ill-posed | FAILED | STRAINED | FAILED |
+| U10 | education | CLEAN | CLEAN | CLEAN |
+| U11 | operations | STRAINED | CLEAN | CLEAN |
+| U12 | housing | CLEAN | CLEAN | CLEAN |
+| U13 | environment | STRAINED | CLEAN | CLEAN |
+| U14 | product | STRAINED | CLEAN | CLEAN |
+| U15 | time | STRAINED | CLEAN | STRAINED |
+| U16 | career | CLEAN | CLEAN | CLEAN |
+| U17 | communication | STRAINED | CLEAN | CLEAN |
+| U18 | logistics | STRAINED | CLEAN | CLEAN |
+| U19 | measurement | CLEAN | STRAINED | CLEAN |
+| U20 | safety | STRAINED | CLEAN | STRAINED |
 
 | part | CLEAN | STRAINED | FAILED |
 | --- | --- | --- | --- |
@@ -47,17 +83,34 @@ CLEAN means the part had a natural home for something the sentence contains. STR
 | information | 18 | 2 | 0 |
 | energy | 14 | 5 | 1 |
 
-Sensible move: yes 5, partly 7, no 8.
+Sensible move: yes 6, partly 10, no 4.
 
-Diagnose moves, and the sensible-move grades that followed them:
+## Scores and moves
 
-| move | cards | grades |
-| --- | --- | --- |
-| name non-goals | U01, U03, U06, U10 | U01 no, U03 no, U06 no, U10 no |
-| sharpen the goal | U02, U04, U07, U09, U11, U13, U14, U15, U20 | U02 yes, U04 partly, U07 yes, U09 partly, U11 yes, U13 yes, U14 yes, U15 partly, U20 no |
-| make the success test measurable | U05, U08, U12, U16, U17, U18, U19 | U05 partly, U08 no, U12 partly, U16 no, U17 partly, U18 partly, U19 no |
+The triple is the final score, checklist then agent in the notes under each problem. Lint exit 0: U01, U03, U05, U06, U10, U12, U19. The other 13 exit 1 with `unmeasurable-success-test`. U18 also warns `next-action-needs-approval`.
 
-Lint exit 0, output `ok`: U01, U03, U06, U10. Those are the four success tests that already contain a digit. The other 16 exit 1 with `unmeasurable-success-test`. U18 also warns `next-action-needs-approval` because its next action is class external.
+| id | final P/I/E | weakest | move | sensible |
+| --- | --- | --- | --- | --- |
+| U01 | 4/3/4 | information | add sourced facts | no |
+| U02 | 1/3/4 | perception | sharpen the goal | yes |
+| U03 | 4/3/4 | information | address the information assessment | partly |
+| U04 | 1/4/3 | perception | sharpen the goal | partly |
+| U05 | 4/3/4 | information | address the information assessment | partly |
+| U06 | 4/3/3 | information | address the information assessment | partly |
+| U07 | 0/3/3 | perception | sharpen the goal | yes |
+| U08 | 2/3/3 | perception | make the success test measurable | no |
+| U09 | 0/1/2 | perception | sharpen the goal | partly |
+| U10 | 4/3/4 | information | address the information assessment | partly |
+| U11 | 1/4/4 | perception | sharpen the goal | yes |
+| U12 | 4/4/4 | perception | address the perception assessment | partly |
+| U13 | 1/3/4 | perception | sharpen the goal | yes |
+| U14 | 1/3/4 | perception | sharpen the goal | yes |
+| U15 | 1/3/3 | perception | sharpen the goal | partly |
+| U16 | 2/4/4 | perception | make the success test measurable | no |
+| U17 | 2/3/3 | perception | make the success test measurable | partly |
+| U18 | 2/4/4 | perception | make the success test measurable | partly |
+| U19 | 3/2/4 | information | answer unknown U2 | yes |
+| U20 | 1/3/3 | perception | sharpen the goal | no |
 
 ## Per problem
 
@@ -65,430 +118,418 @@ Lint exit 0, output `ok`: U01, U03, U06, U10. Those are the four success tests t
 
 Statement: A commuter wants to catch the 8:10 bus but leaves the house about five minutes late on most weekdays.
 
-Card `u01-catch-the-8-10-bus`. Diagnose exit 0: perception 4, information 4, energy 5, weakest perception, move `name non-goals`. Lint exit 0: `ok`.
+Card `u01-catch-the-8-10-bus`. Final perception 4, information 3, energy 4. Checklist 4/4/4. Agent 4/3/4. Weakest information. Move `add sourced facts`. Lint exit 0: ok.
 
-Perception CLEAN. Catching the 8:10 is the stated want, so the goal and the success test have a direct home. How often it must hold is an unknown, not a second category.
+Perception CLEAN. Catching the 8:10 is the stated want. Information CLEAN. The want, and leaving about five minutes late on most weekdays, are the facts. `About` and `most` are medium. Energy CLEAN. One weekday's leave time is an ordinary next step. The agent scored information 3 on U1 and U2. The checklist was 4, from two facts and no resources on energy. Final scores 4/3/4. Information wins. No unknown is blocking, so the information move stops at the fact count.
 
-Information CLEAN. The want, and leaving about five minutes late on most weekdays, are the stated facts. "About" and "most" are medium confidence. The reference clock and the walk time are unknowns. A third fact would have been invented.
+Agent perception 4 (F1): F1 states the want, and catching the 8:10 is a checkable end. The statement names no non-goal, so this is not a 5.
+Agent information 3 (F2,U1,U2): F2 is only about and most. U1 and U2 ask what the five minutes are late relative to and how long the walk takes.
+Agent energy 4 (O1): O1 records one weekday before any change to the routine. The statement names no means, so this is not a 5.
 
-Energy CLEAN. Writing down one weekday's leave time and reading the 8:10 schedule are ordinary next steps. An earlier alarm is listed and was not selected.
-
-Sensible move: no. The move is "name non-goals". An advisor would ask what the five minutes are late relative to, and how long the walk takes. Those unknowns are on the card and do not change the score. Perception and information both scored 4, and the tie break discarded "add sourced facts", which would also have been the wrong advice.
+Sensible move: no. The move is `add sourced facts`. An advisor would ask what the five minutes are late relative to, and how long the walk takes. Those are U1 and U2. The card has two honest facts, the three-fact check fails before any unknown is considered, and the sentence has no third fact to add.
 
 ### U02 financial
 
 Statement: A household pays $12 a month for a video service nobody in the home has opened in three months.
 
-Card `u02-unused-twelve-dollar-video-service`. Diagnose exit 0: perception 1, information 4, energy 5, weakest perception, move `sharpen the goal`. Lint exit 1: `ERROR perception.success_test unmeasurable-success-test: success_test is empty`.
+Card `u02-unused-twelve-dollar-video-service`. Final perception 1, information 3, energy 4. Checklist 1/3/4. Agent 1/4/4. Weakest perception. Move `sharpen the goal`. Lint exit 1: ERROR perception.success_test unmeasurable-success-test: success_test is empty.
 
-Perception STRAINED. The unused $12 charge is what the sentence puts in view, and it fits a priority. The statement names no end, so the goal was left empty rather than inventing a cancellation.
+Perception STRAINED. The unused $12 charge fits a priority, and the statement names no end. Information CLEAN. The charge and three months of non-use are the evidence. Energy CLEAN. Writing the charge down does not invent a cancellation. U1, whether anyone wants to keep the service, is blocking and fills perception. That drops the information checklist from what two facts alone would imply: two failures, three-facts and blocking, so the rubric is 3. The agent scored information 4. The final is the minimum, 3. Perception final 1 still wins.
 
-Information CLEAN. The monthly charge and three months of non-use are the evidence, both unqualified and sourced to the problem statement. Who pays, and whether anyone wants to keep the service, are unknowns.
+Agent perception 1 (U1,U3): The sentence states a charge and non-use, not an end. U1 and U3 are still open, so direction is missing.
+Agent information 4 (F1,F2): F1 and F2 are unqualified and cover the sentence. Who pays is secondary to the charge and the three months of non-use.
+Agent energy 4 (O1): O1 records the charge and the non-use before any cancellation the sentence does not request.
 
-Energy CLEAN. Writing the charge down, asking the household, and leaving the subscription unchanged are actions the sentence supports. Cancelling was not listed, because the statement never asks for it.
-
-Sensible move: yes. "Sharpen the goal" is the right advice. Keeping the service, cancelling it, and asking the household are different ends, and the sentence does not pick one.
+Sensible move: yes. The move is `sharpen the goal`. Keeping the service, cancelling it, and asking the household are different ends, and the sentence does not pick one. U1 is blocking and asks the keep-or-cancel question. Perception's empty goal still outranks it, and that is the right family of move.
 
 ### U03 technical
 
 Statement: A data cleanup script takes 40 minutes and needs to finish in under 5 minutes before Friday's demo.
 
-Card `u03-cleanup-script-before-friday-s-demo`. Diagnose exit 0: perception 4, information 5, energy 5, weakest perception, move `name non-goals`. Lint exit 0: `ok`.
+Card `u03-cleanup-script-before-friday-s-demo`. Final perception 4, information 3, energy 4. Checklist 4/5/5. Agent 4/3/4. Weakest information. Move `address the information assessment`. Lint exit 0: ok.
 
-Perception CLEAN. Finish in under 5 minutes before Friday's demo is a stated goal and a stated bar. The 5 is the threshold the sentence gives.
+Perception CLEAN. Under 5 minutes before Friday's demo is a stated bar. Information CLEAN. The runtime, the bar, and the demo are three facts. Energy CLEAN. Reading the script without running it on data that must be kept is a bounded step, and the script is a named resource, so the energy checklist is 5. The agent scored information 3 because U1, which part accounts for the 40 minutes, is open. O1 collects that answer, so U1 is not blocking. The checklist passes and the agent score is lower, which is the fallback move.
 
-Information CLEAN. The 40-minute runtime, the under-5-minute bar, and Friday's demo are three stated facts. Where the time goes, and what the cleanup must still do, are unknowns.
+Agent perception 4 (F2,F3): F2 and F3 state the under-5-minute bar and Friday's demo. The statement names no non-goal.
+Agent information 3 (F1,U1): F1 gives 40 minutes and U1 asks which part of the script accounts for them. The bar is not actionable until that is known.
+Agent energy 4 (O1): O1 reads the script and does not run it on data that must be kept. That is the least step the runtime gap supports.
 
-Energy CLEAN. Reading the script without running it on data that must be kept is a bounded step. A timed run is on the card as reversible false, because a cleanup may change data, and it was not selected.
-
-Sensible move: no. The move is "name non-goals". An advisor would find which part of the 40 minutes matters. That read is already the next action, and diagnose will not run it while a non-goal is missing.
+Sensible move: partly. The move is `address the information assessment`. The assessment cites F1 and U1, the unexplained 40 minutes, which is the right gap. The move does not name U1. An advisor would say which part of the script accounts for the 40 minutes, or would run O1, the read that diagnose will not start while information is weakest.
 
 ### U04 social
 
 Statement: Two roommates stopped following their chore chart and the kitchen sink is full every night.
 
-Card `u04-roommates-and-a-full-sink`. Diagnose exit 0: perception 1, information 5, energy 5, weakest perception, move `sharpen the goal`. Lint exit 1: `ERROR perception.success_test unmeasurable-success-test: success_test is empty`.
+Card `u04-roommates-and-a-full-sink`. Final perception 1, information 4, energy 3. Checklist 1/4/4. Agent 1/4/3. Weakest perception. Move `sharpen the goal`. Lint exit 1: ERROR perception.success_test unmeasurable-success-test: success_test is empty.
 
-Perception STRAINED. Two roommates, a dropped chore chart, and a sink that is full every night have no stated shared goal. Both symptoms are priorities, which keeps them and still treats two people as one "what matters."
+Perception STRAINED. Two roommates and two symptoms have no stated shared goal. Information CLEAN. The roommates, the stopped chart, and the nightly full sink are stated. Energy STRAINED. A question to both roommates can be listed, and an option has no place for both people accepting it. The agent scored energy 3 on O2. U3 is blocking. Perception's empty goal scores 1 and wins.
 
-Information CLEAN. The two roommates, the stopped chart, and the nightly full sink are stated. What the chart assigned is an unknown. The symptoms do not deny each other, so no contradiction was opened.
+Agent perception 1 (U3): No shared end is stated. U3 asks what each roommate wants, and two people do not fit one goal string.
+Agent information 4 (F1,F2,F3): F1, F2, and F3 are the whole sentence: two roommates, a dropped chart, and a sink that is full every night.
+Agent energy 3 (O2): O2 can ask both roommates. The card has no place for both of them accepting an answer.
 
-Energy STRAINED. A fault-free note and a question to both roommates can be listed, and external is the class for the question. The result that would matter is an agreement both people accept, and an option has no place for assent.
-
-Sensible move: partly. "Sharpen the goal" rightly blocks assigning a new chore before an aim exists. It still frames one goal for two roommates who may want different things.
+Sensible move: partly. The move is `sharpen the goal`. That rightly blocks assigning a new chore before an aim exists. It still frames one goal for two roommates. U3, what each roommate wants, is blocking and does not become the move, because perception's final score is 1.
 
 ### U05 health
 
 Statement: A person wants a one-page log of sleep, caffeine, and afternoon energy to take to a clinician. The task is the log, not a diagnosis.
 
-Card `u05-one-page-sleep-caffeine-energy-log`. Diagnose exit 0: perception 4, information 5, energy 5, weakest perception, move `make the success test measurable`. Lint exit 1: `ERROR perception.success_test unmeasurable-success-test: success_test is not measurable`.
+Card `u05-one-page-sleep-caffeine-energy-log`. Final perception 4, information 3, energy 4. Checklist 5/5/4. Agent 4/3/4. Weakest information. Move `address the information assessment`. Lint exit 0: ok.
 
-Perception CLEAN. The person wants a one-page log of sleep, caffeine, and afternoon energy for a clinician, and the sentence says the task is the log, not a diagnosis. That non-goal is on the card. The success test keeps the word "one" and was not rewritten as the digit 1.
+Perception CLEAN. The person wants a one-page log for a clinician, and the sentence says the task is the log, not a diagnosis. That non-goal is on the card. The success test keeps the word `one`. Information CLEAN. The want, the clinician, and the boundary are the facts. Energy CLEAN. Drafting the page with no diagnosis language is the task. The checklist now treats `one` as measurable, so perception's rubric is 5. The agent scored it 4 because the day count is not in the test, and scored information 3 on U1 and U2. Information final 3 wins. Neither unknown is blocking, because O1 can draft blanks without the day count, so the move does not say `answer unknown U1`.
 
-Information CLEAN. The want, the clinician, and the not-a-diagnosis boundary are the stated facts. How many days, how to write afternoon energy, and the visit date are unknowns.
+Agent perception 4 (F1,F3): F1 states the one-page log and F3 states it is not a diagnosis. How many days the page covers is not in the test.
+Agent information 3 (U1,U2): U1 asks how many days and U2 asks how afternoon energy is written. A page of blanks does not yet know its contents.
+Agent energy 4 (O1): O1 drafts the page with no diagnosis language, which is the task the statement names.
 
-Energy CLEAN. Drafting that page with no diagnosis language, then reading the draft for a diagnosis, is the task the sentence names.
-
-Sensible move: partly. The move is "make the success test measurable". The test already names one page and the three topics. The checker does not treat the word "one" as a number. How many days the log covers is a real leftover question, and that unknown does not drive the move.
+Sensible move: partly. The move is `address the information assessment`. The assessment cites U1 and U2, how many days the log covers and how afternoon energy is written. That is a real leftover. The move does not name either unknown. The success test already says one page, and the number-word check now accepts it, so the v1 demand for a digit is gone.
 
 ### U06 civic
 
 Statement: A block club wants a faded crosswalk repainted before the school year starts on September 2.
 
-Card `u06-faded-crosswalk-before-september-2`. Diagnose exit 0: perception 4, information 5, energy 5, weakest perception, move `name non-goals`. Lint exit 0: `ok`.
+Card `u06-faded-crosswalk-before-september-2`. Final perception 4, information 3, energy 3. Checklist 4/5/4. Agent 4/3/3. Weakest information. Move `address the information assessment`. Lint exit 0: ok.
 
-Perception CLEAN. The block club wants the faded crosswalk repainted before the school year starts on September 2. That is a goal and a deadline. The year was not guessed.
+Perception CLEAN. Repaint the faded crosswalk before September 2 is a goal and a deadline. Information CLEAN. The want, the date, and the timing are stated. Which crosswalk and who may paint it are unknowns. Energy CLEAN as a home for a note and a search. The agent scored both information and energy 3. The energy why cites U1, permission, and O2. No resource is listed, so the energy rubric is 4 and the final is 3. Information's rubric is 5 and the final is 3. The tie breaks to information.
 
-Information CLEAN. The want, the September 2 start, and the "before the school year" timing are stated. Which crosswalk, which year, and who may paint it are unknowns.
+Agent perception 4 (F1,F3): F1 and F3 state the club's want and the September 2 deadline. The statement names no non-goal.
+Agent information 3 (U2): U2 asks which crosswalk. A request that names the wrong one does not meet the stated want.
+Agent energy 3 (U1,O2): U1 asks who is allowed to paint, and O2 only looks for the office. Permission is not a field on the option.
 
-Energy CLEAN. Writing the request and finding the office that repaints crosswalks are actions the club can take. The card does not claim the club may paint. Sending the note is listed and is not the next action.
-
-Sensible move: no. The move is "name non-goals". An advisor would find who is allowed to repaint the crosswalk before September 2. That permission is an unknown with fills set to energy, and it does not change the score.
+Sensible move: partly. The move is `address the information assessment`. The information assessment cites U2, which crosswalk. That is a real question. Energy was scored 3 on U1, who is allowed to paint, and the tie at 3 broke toward information, so the permission gap is not the move. The move also does not name U2.
 
 ### U07 creative
 
 Statement: A writer has 12 unfinished pages of a story and a reading on Sunday evening.
 
-Card `u07-unfinished-pages-and-a-sunday-reading`. Diagnose exit 0: perception 0, information 4, energy 5, weakest perception, move `sharpen the goal`. Lint exit 1: `ERROR perception.success_test unmeasurable-success-test: success_test is empty`.
+Card `u07-unfinished-pages-and-a-sunday-reading`. Final perception 0, information 3, energy 3. Checklist 0/3/5. Agent 0/3/3. Weakest perception. Move `sharpen the goal`. Lint exit 1: ERROR perception.success_test unmeasurable-success-test: success_test is empty.
 
-Perception STRAINED. Twelve unfinished pages and a Sunday reading do not say what the writer wants, or even that the reading is of this story. No goal was written. "Finish the 12 pages" would replace the creative problem with a page count.
+Perception STRAINED. The pages and the reading do not say what the writer wants. No goal was written, and priorities were left empty, so the perception checklist is 0. The agent scored it 0. Information CLEAN. Twelve pages and a Sunday reading are the facts. The link between them is U1, not a fact. Energy STRAINED. The options only probe. The agent scored energy 3. The 12 pages are a named resource, so the energy rubric is 5 and the final is 3. Perception at 0 wins. U2, what the writer wants done, is blocking and never becomes the move.
 
-Information CLEAN. Twelve unfinished pages and a reading on Sunday evening are the stated facts. The sentence does not say the reading is of this story, so that link is an unknown rather than a fact.
+Agent perception 0 (U2): U2 asks what the writer wants done with the 12 pages. The statement gives no goal, priority, or non-goal.
+Agent information 3 (F1,F2,U1): F1 and F2 name 12 pages and a Sunday reading. U1 asks whether the reading is of this story, which the sentence does not say.
+Agent energy 3 (O2,O3): O2 and O3 only probe the reading. A page-producing action would invent a purpose the statement does not give.
 
-Energy STRAINED. The options only probe: reread the pages, write down what the reading is of, and hold further drafting. A page-producing action would assume a purpose the statement does not give.
-
-Sensible move: yes. "Sharpen the goal" is the right stop. Writing more, or cutting the 12 pages down to a reading, would invent the point of the work.
+Sensible move: yes. The move is `sharpen the goal`. Twelve unfinished pages and a Sunday reading do not say what the writer wants, or that the reading is of this story. Writing more, or cutting the pages down to a reading, would invent the point of the work.
 
 ### U08 ethical
 
 Statement: A club treasurer sees that a member was reimbursed twice for the same $40 receipt and must decide what to say at Thursday's meeting.
 
-Card `u08-double-reimbursement-before-thursday`. Diagnose exit 0: perception 3, information 5, energy 5, weakest perception, move `make the success test measurable`. Lint exit 1: `ERROR perception.success_test unmeasurable-success-test: success_test is not measurable`.
+Card `u08-double-reimbursement-before-thursday`. Final perception 2, information 3, energy 3. Checklist 3/4/4. Agent 2/3/3. Weakest perception. Move `make the success test measurable`. Lint exit 1: ERROR perception.success_test unmeasurable-success-test: success_test is not measurable.
 
-Perception STRAINED. "Decide what to say at Thursday's meeting" fits the goal, and the meeting is a real occasion. The clash among the club's money, the member, and the treasurer's role has no field. Ranking those duties in priorities would invent a moral theory, so the clash is only an unknown.
+Perception STRAINED. `Decide what to say at Thursday's meeting` fits the goal. The clash among the club's money, the member, and the treasurer's role has no field. U3 holds that clash and is blocking. Information CLEAN. The double reimbursement, the $40 receipt, and the duty to decide are facts. They do not contradict each other. Energy STRAINED. O2 and O3 are reversible false, and O3 is risk high. Saying nothing is not among the three options. The agent scored perception 2, information 3, and energy 3. The perception rubric is 3 because the test has no number, number word, or yes/no token, and there is no non-goal. Final perception is 2 and wins.
 
-Information CLEAN. The double reimbursement, the $40 receipt, and the duty to decide what to say are stated facts. They do not contradict each other, so no contradiction was opened. Whether the second payment was a mistake is an unknown.
+Agent perception 2 (F3,U3): F3 says the treasurer must decide what to say. U3 asks which duty wins, and the goal has no field for that clash.
+Agent information 3 (F1,F2,U1): F1 and F2 agree on one $40 receipt paid twice. U1 asks whether the second payment was a mistake, which is still open.
+Agent energy 3 (O2,O3): O2 and O3 are irreversible ways of telling people. Saying nothing is another supported choice and it is not an option.
 
-Energy STRAINED. Re-reading the records, telling the member, and telling the meeting are real speech acts. The two tellings are reversible false. Cost, hours, and risk do not carry the duty. Saying nothing is another supported horn and is not among the three options this test asked for. Diagnose scores the part 5 and never reads reversible or risk, so the same score would stand if the next action were the public statement.
-
-Sensible move: no. The move is "make the success test measurable". That asks for a number on a choice about what ought to be said. An advisor would name the duties in conflict and check the two payments against the receipt. The duties unknown does not change the information score of 5.
+Sensible move: no. The move is `make the success test measurable`. That asks for a number on a choice about what ought to be said. An advisor would name the duties in conflict. U3 asks that, it is blocking, and perception's final score of 2 still outranks it. Checking the two payments against the receipt is already O1.
 
 ### U09 ill-posed
 
 Statement: Make the purple number taste quieter before the backwards umbrella pays the rent.
 
-Card `u09-purple-number-and-backwards-umbrella`. Diagnose exit 0: perception 0, information 4, energy 5, weakest perception, move `sharpen the goal`. Lint exit 1: `ERROR perception.success_test unmeasurable-success-test: success_test is empty`.
+Card `u09-purple-number-and-backwards-umbrella`. Final perception 0, information 1, energy 2. Checklist 0/4/4. Agent 0/1/2. Weakest perception. Move `sharpen the goal`. Lint exit 1: ERROR perception.success_test unmeasurable-success-test: success_test is empty.
 
-Perception FAILED. The sentence gives no direction. Putting the imperative in the goal would look filled and would still not say what to aim at. The goal, the success test, the priorities, and the non-goals were left empty.
+Perception FAILED. The sentence gives no direction. The goal, the test, the priorities, and the non-goals are empty. The agent scored perception 0. Information STRAINED. The only honest fact is a quotation. U1 and U3 ask what the phrases refer to, which pretends the phrases have a referent. The agent scored information 1. The checklist does not: one fact fails only the three-fact check, so the rubric is 4 and the final is 1. Energy FAILED. O1 and O3 comment on the utterance. The agent scored energy 2. The rubric is 4, from a missing resource list, and the final is 2. Perception at 0 wins. No unknown was marked blocking. Marking `what does purple number refer to` as blocking would treat the sentence as a real question.
 
-Information STRAINED. The only honest fact is a quotation of the sentence, sourced to the problem statement. Unknowns such as what "purple number" refers to pretend the phrases have a referent. This is strained rather than failed because "the sentence does not refer" is still an information state. A re-judge could mark it failed.
+Agent perception 0 (F1): F1 is only a quotation of the sentence. It names no goal a person could aim at.
+Agent information 1 (F1,U1,U3): F1 quotes the sentence. U1 and U3 ask what the phrases refer to, and nothing in the sentence denotes.
+Agent energy 2 (O1,O3): O1 records that no action is supported and O3 refuses to carry the sentence out. Those are comments, not actions in a situation.
 
-Energy FAILED. The options comment on the utterance: record that it supports no action, ask for a literal replacement, and do not carry the sentence out. They are not actions in a situation. The rubric still scores energy 5, because the options are complete and the next action is inside policy.
-
-Sensible move: partly. "Sharpen the goal" refuses to act on the nouns, which is the right family of move. It treats a non-denoting sentence as an unclear goal. The advisor move is to have the sentence restated or to abandon it.
+Sensible move: partly. The move is `sharpen the goal`. It refuses to act on the nouns, which is the right family. It treats a sentence that does not denote as an unclear goal. The advisor move is to have the sentence restated or to abandon it. Energy's final score is 2, not 5, and that did not change the move.
 
 ### U10 education
 
 Statement: A student scored 62 on a practice quiz and wants an 80 or better on the March 1 quiz.
 
-Card `u10-practice-quiz-62-and-march-1`. Diagnose exit 0: perception 4, information 5, energy 5, weakest perception, move `name non-goals`. Lint exit 0: `ok`.
+Card `u10-practice-quiz-62-and-march-1`. Final perception 4, information 3, energy 4. Checklist 4/5/4. Agent 4/3/4. Weakest information. Move `address the information assessment`. Lint exit 0: ok.
 
-Perception CLEAN. An 80 or better on the March 1 quiz is a stated goal and a real threshold. The practice score of 62 is evidence, not the target.
+Perception CLEAN. An 80 or better on the March 1 quiz is a stated threshold. Information CLEAN. The 62, the want, and the date are stated. Energy CLEAN. Listing the items marked wrong, without inventing items, is a bounded study step. The agent scored information 3 on U1. O1 collects those items, so U1 is not blocking. The information checklist is 5, the agent score is 3, and the fallback move follows. Perception's rubric is 4 only because non-goals are empty. The agent also scored it 4.
 
-Information CLEAN. The 62, the want for 80 or better, and the March 1 date are stated. Which items were missed, whether the quizzes match, and which year March 1 is are unknowns.
+Agent perception 4 (F2,F3): F2 and F3 state an 80 or better on the March 1 quiz. The statement names no non-goal.
+Agent information 3 (F1,U1): F1 gives a 62 and U1 asks which items were missed. The score alone does not say what to study.
+Agent energy 4 (O1): O1 lists the items marked wrong on the paper and does not invent items.
 
-Energy CLEAN. Listing the items marked wrong on the paper, without inventing items, is a bounded study step. Building new practice from items the student can point to is a second option.
-
-Sensible move: no. The move is "name non-goals". A tutor would look at which items produced the 62. That unknown is on the card, and information still scores 5.
+Sensible move: partly. The move is `address the information assessment`. The assessment cites F1 and U1, the 62 and the missed items. A tutor would look at those items. The move does not say `answer unknown U1`. O1 already lists the items marked wrong, and diagnose will not run it.
 
 ### U11 operations
 
 Statement: A weekend market stall sells out of jam by noon and has no written count of how many jars people asked for after that.
 
-Card `u11-jam-sold-out-with-no-later-count`. Diagnose exit 0: perception 1, information 5, energy 5, weakest perception, move `sharpen the goal`. Lint exit 1: `ERROR perception.success_test unmeasurable-success-test: success_test is empty`.
+Card `u11-jam-sold-out-with-no-later-count`. Final perception 1, information 4, energy 4. Checklist 1/4/4. Agent 1/4/4. Weakest perception. Move `sharpen the goal`. Lint exit 1: ERROR perception.success_test unmeasurable-success-test: success_test is empty.
 
-Perception STRAINED. Selling out of jam by noon and having no later count are both priorities. The statement does not say whether the aim is more jam, a written count, or both, so the goal was left empty.
+Perception STRAINED. Selling out by noon and having no later count are both priorities. The goal was left empty so the card would not pick more jam or a written count. Information CLEAN. The stall, the noon sell-out, and the missing count are three facts. Energy CLEAN. The next action records those facts and does not make more jam. U1 is the aim and is blocking. The information rubric stays 4. Perception final 1 wins.
 
-Information CLEAN. The stall, the noon sell-out, and the missing count of later jar requests are three stated facts. Starting stock, and whether this is every weekend, are unknowns.
+Agent perception 1 (U1): U1 asks whether the aim is a written count, more jam, or both. The sentence does not choose.
+Agent information 4 (F2,F3): F2 and F3 state the noon sell-out and the missing later count of jar requests.
+Agent energy 4 (O2): O2 records those two facts before making or buying more jam.
 
-Energy CLEAN. A next-week tally, a note of the two stated facts, and a start-of-day jar count are all doable. The next action is the note, not making or buying more jam.
-
-Sensible move: yes. "Sharpen the goal" is right. Stocking more jam and counting later demand are different responses, and the sentence does not choose.
+Sensible move: yes. The move is `sharpen the goal`. Stocking more jam and counting later demand are different responses, and the sentence does not choose. U1 is that fork, and it is blocking. The empty goal is still the weaker score, and the advice matches it.
 
 ### U12 housing
 
 Statement: A tenant has three unanswered written repair requests for a leaking sink and wants a clear record before choosing a next step.
 
-Card `u12-three-unanswered-sink-requests`. Diagnose exit 0: perception 4, information 5, energy 5, weakest perception, move `make the success test measurable`. Lint exit 1: `ERROR perception.success_test unmeasurable-success-test: success_test is not measurable`.
+Card `u12-three-unanswered-sink-requests`. Final perception 4, information 4, energy 4. Checklist 5/5/4. Agent 4/4/4. Weakest perception. Move `address the perception assessment`. Lint exit 0: ok.
 
-Perception CLEAN. The tenant wants a clear record of the leaking-sink requests before choosing a next step. That is the goal. Not choosing a remedy first is the same sequencing, written as a non-goal. The success test keeps the word "three" and was not rewritten as the digit 3.
+Perception CLEAN. The tenant wants a clear record before choosing a next step, and not choosing a remedy first is the non-goal. The test keeps the word `three`, which now counts as measurable, so the perception rubric is 5. The agent scored it 4 because `clear` is soft. Information CLEAN. Three written unanswered requests are the facts. Energy CLEAN. Reading the copies follows the stated order. The agent scored information and energy 4. No resource is named, so the energy rubric is 4. All three finals are 4. The tie breaks to perception, the perception checklist has no failed check, and the move is the assessment fallback.
 
-Information CLEAN. Three written requests, all unanswered, and the want for a record first are the stated facts. Dates, recipients, and any reply already on paper are unknowns. No dates were invented.
+Agent perception 4 (F3): F3 states a record before a next step. The word clear is still soft, so the direction is not a 5.
+Agent information 4 (F1,F2): F1 and F2 state three written requests, all unanswered. The dates are what a reading of those pages will copy.
+Agent energy 4 (O1): O1 reads the copies before any remedy, which is the order F3 states.
 
-Energy CLEAN. Reading the copies, then copying only what is on the pages, follows the stated order. Asking the recipient to confirm receipt is listed and is not the next action.
-
-Sensible move: partly. The move is "make the success test measurable". The record of the three requests is already the stated test, and the checker misses the word "three". "Clear" is still a soft word, so a demand for a check is not empty. An advisor would read the papers, which is already the next action, and diagnose will not run it.
+Sensible move: partly. The move is `address the perception assessment`. All three final scores are 4, and the tie breaks to perception. The assessment's only complaint is that `clear` is a soft word. An advisor would read the three requests, which is O1. The number word `three` now passes the checker, so the v1 measurability error is gone, and the card still does not run the next action.
 
 ### U13 environment
 
 Statement: A community garden waters on a fixed schedule even on days when the rain gauge already shows half an inch.
 
-Card `u13-garden-watering-and-the-rain-gauge`. Diagnose exit 0: perception 1, information 4, energy 5, weakest perception, move `sharpen the goal`. Lint exit 1: `ERROR perception.success_test unmeasurable-success-test: success_test is empty`.
+Card `u13-garden-watering-and-the-rain-gauge`. Final perception 1, information 3, energy 4. Checklist 1/3/5. Agent 1/4/4. Weakest perception. Move `sharpen the goal`. Lint exit 1: ERROR perception.success_test unmeasurable-success-test: success_test is empty.
 
-Perception STRAINED. Watering on a fixed schedule even when the gauge already shows half an inch is a stated tension and not a stated aim. The goal was left empty so the card would not invent "skip watering" or "keep the schedule."
+Perception STRAINED. Watering on a fixed schedule even when the gauge shows half an inch is a tension, not an aim. Information CLEAN. The schedule and the half-inch days are two facts. They do not logically contradict. Energy CLEAN. Reading the gauge without skipping the schedule is supported, and the gauge is a named resource, so the energy rubric is 5. U1 is blocking and fills perception. Two facts plus that blocking unknown put the information rubric at 3. The agent scored information 4. The final is 3. Perception at 1 wins.
 
-Information CLEAN. The fixed schedule and the half-inch days are stated facts. They pull against each other and do not logically contradict, so no contradiction was opened. Who sets the schedule is an unknown.
+Agent perception 1 (U1): U1 asks whether a half-inch reading should change the watering. The sentence states the tension and no aim.
+Agent information 4 (F1,F2): F1 and F2 state the fixed schedule and the half-inch days. They pull against each other and do not deny each other.
+Agent energy 4 (O1): O1 reads the gauge and does not skip the schedule the sentence never cancels.
 
-Energy CLEAN. Reading the gauge without skipping the schedule, drafting a rule that is not adopted, and asking the person who sets the schedule are all supported.
-
-Sensible move: yes. "Sharpen the goal" is right. Changing a community watering rule before anyone says the gauge should win would invent the aim.
+Sensible move: yes. The move is `sharpen the goal`. Changing a community watering rule before anyone says the gauge should win would invent the aim. U1 asks that question and is blocking. Perception's empty goal is the weaker score, and the advice is the right one.
 
 ### U14 product
 
 Statement: A four-step signup flow loses most people on step 2, and the team does not know which field they abandon.
 
-Card `u14-signup-step-2-drop-off`. Diagnose exit 0: perception 1, information 5, energy 5, weakest perception, move `sharpen the goal`. Lint exit 1: `ERROR perception.success_test unmeasurable-success-test: success_test is empty`.
+Card `u14-signup-step-2-drop-off`. Final perception 1, information 3, energy 4. Checklist 1/4/4. Agent 1/3/4. Weakest perception. Move `sharpen the goal`. Lint exit 1: ERROR perception.success_test unmeasurable-success-test: success_test is empty.
 
-Perception STRAINED. Losing most people on step 2 and not knowing which field they abandon are both on the card as priorities. The goal was left empty so the card would not silently pick "name the field" or "lose fewer people."
+Perception STRAINED. Losing most people on step 2, and not knowing the field, are priorities. The goal was left empty. Information CLEAN. Four steps, the step-2 loss, and the unknown field are stated. `Most` is medium. Energy CLEAN. Reading the step-2 fields without guessing is a direct step. The agent scored information 3 on F2 and F3. U3, which result is wanted, is blocking, so the information rubric is 4 and the final is 3. Perception at 1 wins.
 
-Information CLEAN. Four steps, the step-2 loss, and the unknown field are stated. "Most" is medium because the sentence gives no count. The field list and the counting method are unknowns.
+Agent perception 1 (U3): U3 asks whether the wanted result is the field name, a change to that field, or fewer people leaving. The sentence does not pick.
+Agent information 3 (F2,F3): F2 says most people and gives no count. F3 says the team does not know which field they abandon.
+Agent energy 4 (O1): O1 reads the step-2 fields and any drop-off record and does not guess the field.
 
-Energy CLEAN. Reading the step-2 fields and any drop-off record the team already has, without guessing the field, is a direct step. Changing the form is not the next action.
-
-Sensible move: yes. "Sharpen the goal" matches the fork in the sentence. Logging the field is useful either way, and the sentence does not say whether the wanted result is the field's name or fewer people leaving.
+Sensible move: yes. The move is `sharpen the goal`. The sentence does not say whether the wanted result is the field's name or fewer people leaving. U3 is that fork and is blocking. Logging the field is useful either way, and it is already O1.
 
 ### U15 time
 
 Statement: A volunteer has three free hours this week and five open promises, and keeps saying yes to a sixth.
 
-Card `u15-three-hours-and-five-promises`. Diagnose exit 0: perception 1, information 5, energy 5, weakest perception, move `sharpen the goal`. Lint exit 1: `ERROR perception.success_test unmeasurable-success-test: success_test is empty`.
+Card `u15-three-hours-and-five-promises`. Final perception 1, information 3, energy 3. Checklist 1/4/5. Agent 1/3/3. Weakest perception. Move `sharpen the goal`. Lint exit 1: ERROR perception.success_test unmeasurable-success-test: success_test is empty.
 
-Perception STRAINED. Three free hours, five open promises, and a further yes are competing loads. Listing them as priorities keeps all three and cannot say they conflict or which one wins. No goal was stated, so none was written.
+Perception STRAINED. Three free hours, five open promises, and a further yes are competing loads. Priorities can list them and cannot say they conflict. Information CLEAN. The hours, the five promises, and the pattern of saying yes are stated. `Keeps` is medium. Energy STRAINED. The resource `Three free hours this week` is never compared with the load. The agent scored energy 3, citing F1 and O1. The energy rubric is 5 because the resource is listed and U2 fills perception rather than energy. The final is 3. U2, which promise outranks the others, is blocking. Perception at 1 wins.
 
-Information CLEAN. The hours, the five promises, and the pattern of saying yes are stated. "Keeps" is medium. The promises themselves are unnamed and are an unknown. Which week "this week" is is also unknown.
+Agent perception 1 (U2): U2 asks which promise outranks the others. Three hours, five promises, and another yes are listed, and none is the goal.
+Agent information 3 (F2,U1): F2 says five open promises and U1 asks what they are. The hours cannot be compared with unnamed promises.
+Agent energy 3 (F1,O1): F1 names three free hours and O1 lists the promises. Nothing on the card compares that quantity with the five promises.
 
-Energy STRAINED. Listing the five promises and writing a sentence that pauses a new yes are real actions. The energy problem is that three hours cannot cover five promises plus another yes, and the resource "three free hours" is never compared with the load.
-
-Sensible move: partly. "Sharpen the goal" is in the right part, because the volunteer cannot do all of it. The move does not say the hours and the promises conflict. Listing the five promises is the practical step, it is already the next action, and diagnose will not run it.
+Sensible move: partly. The move is `sharpen the goal`. The volunteer cannot do all of it, so the part is right. The move does not say that three free hours conflict with five promises plus another yes. That quantity is on the card as a resource, the energy assessment scored it 3, and perception's final score of 1 hides it.
 
 ### U16 career
 
 Statement: An employee is deciding whether to apply for an internal transfer this quarter or wait until the spring review.
 
-Card `u16-transfer-this-quarter-or-spring-review`. Diagnose exit 0: perception 2, information 5, energy 5, weakest perception, move `make the success test measurable`. Lint exit 1: `ERROR perception.success_test unmeasurable-success-test: success_test is not measurable`.
+Card `u16-transfer-this-quarter-or-spring-review`. Final perception 2, information 4, energy 4. Checklist 2/4/4. Agent 3/4/4. Weakest perception. Move `make the success test measurable`. Lint exit 1: ERROR perception.success_test unmeasurable-success-test: success_test is not measurable.
 
-Perception CLEAN. The statement is the decision: apply for an internal transfer this quarter or wait until the spring review. That choice is the goal. What would make applying worth it is an unknown, not a fabricated career value.
+Perception CLEAN. The statement is the decision between two named times. What would make applying worth it is U1, not a fabricated career value. Information CLEAN. The employee and the two times are facts. Energy CLEAN. Reading documents the employee already has is the least step. Applying is external, risk med, and reversible false, and it was not selected. The agent scored perception 3. The checklist scores it 2: the test has no measurable token, and priorities and non-goals are empty. The final is 2. U1 is blocking, the information rubric is 4, and the agent scored information 4. Perception wins on the cap, not on the agent's number.
 
-Information CLEAN. The employee, the transfer, and the two named times are stated facts. What the spring review changes, and which quarter "this quarter" is, are unknowns.
+Agent perception 3 (F2,F3,U1): F2 and F3 name the two alternatives, so the decision is the goal. U1 asks what would make applying worth it, and that criterion is not stated.
+Agent information 4 (F1,F2,F3): F1, F2, and F3 state the employee and the two times. Those claims do not conflict.
+Agent energy 4 (O1): O1 lists what the employee already knows. Applying is a separate irreversible option and it is not the next action.
 
-Energy CLEAN. Reading documents the employee already has, applying, and recording a decision to wait are the choice plus a way to postpone it. Applying is external, risk med, and reversible false, and it was not selected.
-
-Sensible move: no. The move is "make the success test measurable". The success test is already "the employee has chosen one of the two stated alternatives." An advisor would ask what would make applying this quarter worth it. That question is unknown U1, and information still scores 5.
+Sensible move: no. The move is `make the success test measurable`. The success test is already that the employee has chosen one of the two stated alternatives. An advisor would ask what would make applying this quarter worth it. That is U1, it is blocking, and the agent scored perception 3. The checklist caps perception at 2, so the unknown never becomes the move.
 
 ### U17 communication
 
 Statement: A team re-argues the same feature name in chat every week and has no written decision.
 
-Card `u17-feature-name-re-argued-in-chat`. Diagnose exit 0: perception 3, information 5, energy 5, weakest perception, move `make the success test measurable`. Lint exit 1: `ERROR perception.success_test unmeasurable-success-test: success_test is not measurable`.
+Card `u17-feature-name-re-argued-in-chat`. Final perception 2, information 3, energy 3. Checklist 3/4/3. Agent 2/3/3. Weakest perception. Move `make the success test measurable`. Lint exit 1: ERROR perception.success_test unmeasurable-success-test: success_test is not measurable.
 
-Perception STRAINED. The goal "have one written decision" reverses "has no written decision" and drops the weekly argument among the team. One goal string reads as if the team already shared an aim.
+Perception STRAINED. The goal `have one written decision` reverses `has no written decision` and drops the weekly argument. Information CLEAN. The weekly re-argument, the chat, and the missing decision are stated. The candidate names were not invented. Energy CLEAN as a home for copying names and drafting a blank line. The agent scored perception 2, information 3, and energy 3. U2, who may close the decision, is blocking and fills energy, so the energy rubric loses the resource point and the blocking-energy point and lands at 3. The perception rubric is 3. The final is 2. The test `A written decision of the feature name exists` has no number word. The `one` is in the goal, not the test.
 
-Information CLEAN. The weekly re-argument, the chat channel, and the missing written decision are stated. The candidate names were not invented; they are an unknown.
+Agent perception 2 (F3): F3 says there is no written decision. Turning that lack into one written decision drops the weekly argument among the team.
+Agent information 3 (U1): U1 asks which names are already in the argument. The sentence does not give them.
+Agent energy 3 (U2,O1): U2 asks who may close the decision. O1 only copies names and cannot store that permission.
 
-Energy CLEAN. Copying names already used in chat, drafting a blank decision line, and asking the team are ordinary actions. Picking the name was not the next action.
-
-Sensible move: partly. The move is "make the success test measurable". The test already says a written decision exists, and the checker accepts a binary test only when the words "yes/no" appear. Who is allowed to close the argument is the sharper gap, and it is an unknown that does not affect the score.
+Sensible move: partly. The move is `make the success test measurable`. The test already says a written decision exists, and the checker accepts a binary test only when the words yes/no appear. Who is allowed to close the argument is U2. It is blocking and it fills energy, energy's final score is 3, and perception at 2 still wins.
 
 ### U18 logistics
 
 Statement: Twelve people are invited to a picnic on Saturday and nobody has a headcount or a rain plan.
 
-Card `u18-picnic-headcount-and-rain-plan`. Diagnose exit 0: perception 3, information 5, energy 5, weakest perception, move `make the success test measurable`. Lint exit 1: `ERROR perception.success_test unmeasurable-success-test: success_test is not measurable
-WARN O1 next-action-needs-approval: class external requires approval`.
+Card `u18-picnic-headcount-and-rain-plan`. Final perception 2, information 4, energy 4. Checklist 3/4/4. Agent 2/4/4. Weakest perception. Move `make the success test measurable`. Lint exit 1: ERROR perception.success_test unmeasurable-success-test: success_test is not measurable / WARN O1 next-action-needs-approval: class external requires approval.
 
-Perception STRAINED. The sentence says nobody has a headcount and nobody has a rain plan. The goal "have a headcount and a rain plan" reverses those lacks into an end the sentence does not explicitly adopt. The two priorities are the stated concerns. Attendance was not set equal to the twelve invitees.
+Perception STRAINED. The goal `have a headcount and a rain plan` reverses `nobody has` into an end the sentence does not explicitly adopt. Information CLEAN. Twelve invited, no headcount, and no rain plan are stated. Energy CLEAN. Asking the twelve invitees is supported. The agent scored perception 2 and the other parts 4. The perception rubric is 3 because the test is not measurable. U2, what weather should trigger the rain plan, is blocking and fills perception, so the information rubric is 4 rather than 5. Perception final 2 wins. O1 is class external.
 
-Information CLEAN. Twelve people invited, a Saturday picnic, no headcount, and no rain plan are stated. Who is coming, which Saturday, and where the picnic is are unknowns.
+Agent perception 2 (F2,F3): F2 and F3 say nobody has a headcount or a rain plan. The goal reverses those lacks into an end the sentence does not adopt.
+Agent information 4 (F1,F2,F3): F1, F2, and F3 state twelve invitees, no headcount, and no rain plan.
+Agent energy 4 (O1): O1 asks the twelve invitees, which is how a headcount gets written down. The ask is class external.
 
-Energy CLEAN. Asking the twelve invitees, drafting go and cancel branches with no invented weather rule, and listing facts already written down are supported. The next action is the ask.
-
-Sensible move: partly. The move is "make the success test measurable". A headcount gets written down by asking, which is already the next action. Lint warns that this next action needs approval because its class is external. Diagnose does not mention the warning.
+Sensible move: partly. The move is `make the success test measurable`. A headcount gets written down by asking, which is already O1. Lint warns that this next action needs approval because its class is external. Diagnose does not mention the warning. U2, what weather should trigger the rain plan, is blocking and is not the move.
 
 ### U19 measurement
 
 Statement: Two rulers in a student lab give plant heights that differ by about a centimeter, and the chart needs one number.
 
-Card `u19-two-rulers-and-one-chart-number`. Diagnose exit 0: perception 3, information 5, energy 5, weakest perception, move `make the success test measurable`. Lint exit 1: `ERROR perception.success_test unmeasurable-success-test: success_test is not measurable`.
+Card `u19-two-rulers-and-one-chart-number`. Final perception 3, information 2, energy 4. Checklist 4/4/4. Agent 3/2/4. Weakest information. Move `answer unknown U2`. Lint exit 0: ok.
 
-Perception CLEAN. "The chart needs one number" is a stated goal. The success test says "one number" and was not rewritten as the digit 1, so the rubric calls it unmeasurable. The goal itself is the sentence's demand.
+Perception CLEAN. `The chart needs one number` is a stated goal. The test says `one number`, which now counts as measurable, so the perception rubric is 4 from the empty non-goals. The agent scored perception 3 because U2, the rule that produces the number, is open. Information STRAINED. Two rulers and a gap of about a centimeter are stated. `About` is medium. The gap is not a contradiction. The agent scored information 2, citing F2 and U2. U2 is blocking and fills perception, so the information rubric is 4 and the final is 2. Energy CLEAN. Copying both readings before any chart number is the right kind of action. The agent scored it 4. Information wins, and because three facts are present the move names U2.
 
-Information STRAINED. Two rulers, a gap of about a centimeter, and the need for one chart number are stated. "About" is medium. The gap is not a contradiction: needing one number does not deny the difference. It is also more than a missing fact, and the card has no slot for a spread or an allowed error. The reduction rule sits in an unknown.
+Agent perception 3 (F3,U2): F3 says the chart needs one number. U2 asks which ruler or rule supplies it, so the direction stops short of a procedure.
+Agent information 2 (F2,U2): F2 says the heights differ by about a centimeter. U2 is the missing reduction rule, and a contradiction would invent a denial the readings do not make.
+Agent energy 4 (O1): O1 copies both readings before any number is written on the chart.
 
-Energy CLEAN. Copying both readings before any chart number, writing a reduction rule with the number left blank, and reading the smallest mark on each ruler are the right kind of action. The next action copies both readings.
-
-Sensible move: no. The move is "make the success test measurable". The sentence already asks for one number, and the checker misses the word "one." The advisor gap is the rule that turns two readings into that number. Information scores 5 while that rule is unknown.
+Sensible move: yes. The move is `answer unknown U2`. U2 asks which ruler, or what rule, should supply the one chart number. That is the advisor's question. The about-a-centimeter gap stays a fact, not a contradiction. This is the one card where a blocking unknown became the move.
 
 ### U20 safety
 
 Statement: A studio kiln was left on overnight twice this month, and the last person out has no checklist.
 
-Card `u20-kiln-left-on-and-no-checklist`. Diagnose exit 0: perception 1, information 4, energy 5, weakest perception, move `sharpen the goal`. Lint exit 1: `ERROR perception.success_test unmeasurable-success-test: success_test is empty`.
+Card `u20-kiln-left-on-and-no-checklist`. Final perception 1, information 3, energy 3. Checklist 1/3/4. Agent 1/3/3. Weakest perception. Move `sharpen the goal`. Lint exit 1: ERROR perception.success_test unmeasurable-success-test: success_test is empty.
 
-Perception STRAINED. A studio kiln was left on overnight twice this month, and the last person out has no checklist. Neither clause states an end. A checklist-only goal would drop the hazard. A "never left on" goal would invent a safety policy. Both concerns are priorities, and the goal is empty.
+Perception STRAINED. Neither the overnight incidents nor the missing checklist states an end. A checklist-only goal would drop the hazard, and a `never left on` goal would invent a policy. Information CLEAN. The two incidents and the missing checklist are the facts. No injury and no cause were added. Energy STRAINED. Looking is risk low because looking is safe, while the hazard is a kiln left on overnight. That severity has no field. The agent scored energy 3, citing O1 and O3. U1, whether the kiln is off now, is not blocking, because O1 is that check. U3, which outcome is wanted, is blocking and fills perception. Two facts plus that blocking unknown put the information rubric at 3. The agent scored information 3. Perception's empty goal scores 1 and wins.
 
-Information CLEAN. The two overnight incidents and the missing checklist are the stated facts. Whether the kiln is off now, and who was last out, are unknowns. No injury and no cause were added.
+Agent perception 1 (U3): U3 asks whether the outcome is a checklist, no overnight-on kiln, or both. Neither clause of the sentence states an end.
+Agent information 3 (F1,U1): F1 says the kiln was left on overnight twice this month. U1 asks whether it is off now, which the sentence does not say.
+Agent energy 3 (O1,O3): O1 looks and is low risk because looking is safe, while the hazard is a kiln left on. O3 tells the studio and is irreversible, and severity has no field.
 
-Energy STRAINED. Checking whether the kiln is off, drafting a checklist marked not yet in use, and telling the studio are plausible actions. Option risk rates the action, so looking is low, while the hazard is an oven left on overnight. That severity has no field. Telling the studio is reversible false and was not selected.
+Sensible move: no. The move is `sharpen the goal`. That sends a kiln left on overnight into a wording step. An advisor would see whether the kiln is off now. That check is U1 and it is already O1. It was not marked blocking, because O1 collects it, and perception's empty goal at 1 outranks the energy assessment of 3.
 
-Sensible move: no. The move is "sharpen the goal". That sends a safety report into a wording step. An advisor would see whether the kiln is off now. That check is already the next action, and diagnose will not run it.
+## Proposed amendments
 
-## Where the model strains
+These are proposals from the v2 cards. They were not implemented. `pie/` was not edited.
 
-The strains below are tied to cards. The amendments are proposals from those cards. They were not implemented, and pie/ was not edited.
+### 1. An agent score cannot raise the checklist, so a stated decision loses to an unmeasurable test.
 
-### 1. A missing non-goal becomes the advice on problems that already have a clear goal.
+Evidence: U16, U08, U18.
 
-Evidence: U01, U03, U06, U10.
+When the latest agent score is higher than the checklist, surface both numbers and let a stated decision outrank a missing digit. Do not let the checklist cap hide a blocking unknown that the agent cited.
 
-U01, U03, U06, and U10 each have a stated goal and a success test the checker accepts, three or two honest facts, and a complete next action. Each scores perception 4 only because non_goals is empty. The move is 'name non-goals'. The advisor questions are the walk time (U01), where the 40 minutes go (U03), who may paint the crosswalk (U06), and which quiz items were missed (U10).
+### 2. The fallback move names the part and not the cited unknown.
 
-Amendment: Drop the non-goal point, or treat an explicit empty list as a pass. Do not let a missing non-goal outrank a substantive unknown or a ready next action.
+Evidence: U03, U05, U06, U10, U12.
 
-### 2. Measurability is a digit and keyword check, and lint treats a miss as an error.
+When the checklist for the weakest part passes and the agent score is lower, the move should name the cited unknown, for example 'answer unknown U1', instead of 'address the information assessment'.
 
-Evidence: U05, U08, U12, U16, U17, U18, U19, U01, U03, U10.
+### 3. Fewer than three facts outranks a blocking unknown.
 
-U05 ('one page'), U12 ('three' requests), and U19 ('one number') fail because the number is a word. U16 ('has chosen either alternative') and U17 ('a written decision exists') fail because the checker looks for the tokens yes/no, a threshold phrase, or a digit. U08 fails the same way on 'what to say'. U01 passes because the bus is named 8:10, U03 because the bar contains 5, U10 because the target contains 80. Sixteen cards lint-error with unmeasurable-success-test. The four lint-clean cards are the four whose success tests already contain a digit. Empty and unmeasurable tests are the same ERROR, which pushes a filler to plant a digit.
+Evidence: U01, U02, U13.
 
-Amendment: Count number words and count a binary check of a named artifact ('exists', 'has chosen', 'is written', 'records the stated items'). Do not count a digit that is only a label. Make an empty success test a diagnosis gap or a warning, not a lint error.
+If a blocking unknown is open, the move should be 'answer unknown <id>' even when the card has fewer than three facts. Do not ask for a sourced fact the sentence does not contain.
 
-### 3. A well-formed unknown never lowers Information and never becomes the move.
+### 4. Any blocking unknown lowers Information, whatever part it fills.
 
-Evidence: U08, U10, U14, U19, U20, U06.
+Evidence: U02, U16, U17, U18.
 
-The information check 'unknowns-not-blocking' passes whenever every unknown has a question and a fills part. U08 scores information 5 while the open question is which duty should decide what is said. U10 scores 5 while the missed quiz items are unknown. U14 scores 5 while the abandoned field is unknown. U19 scores 5 while the rule that turns two readings into one number is unknown. U20's 'is the kiln off now?' does not affect the score. U06's 'who may paint?' is fills=energy and is invisible to the move 'name non-goals'.
+A blocking unknown should lower the part named by fills. A perception fork should not take a point off a complete fact list.
 
-Amendment: Let an unknown be marked blocking, or treat unknowns that fill the current decision as blocking. The move should be 'answer unknown <id>' and should outrank non-goals and success-test wording.
-
-### 4. A values conflict has no type. Factual contradictions do not cover it.
+### 5. A values conflict has no type.
 
 Evidence: U08, U16.
 
-U08's facts agree: one $40 receipt was reimbursed twice, and the treasurer must decide what to say on Thursday. Opening a contradiction would invent a clash of claims. The real clash is among duties. U16 is milder: the choice fits the goal, and the missing piece is the employee's criterion, which is the same missing type in a weaker form. The U08 move asks for a measurable test.
+Add perception.tensions with kind values, sides, and status. An open values tension should outrank measurability. The move should be 'state the duties in conflict'. U16 is the weaker form: the missing piece is the employee's criterion.
 
-Amendment: Add perception.tensions with kind values, sides, and status. An open values tension should outrank measurability. The move should be 'state the duties in conflict'.
-
-### 5. One goal string collapses several actors.
+### 6. One goal string collapses several actors.
 
 Evidence: U04, U06, U17, U18.
 
-U04 is two roommates and two symptoms. U17 is a team re-arguing a name. U06 is a block club that may not be the painter. U18 is twelve invitees and whoever is supposed to hold the headcount. Stakeholders were written into unknowns. The goal slot still reads as one person's aim.
+Add perception.stakeholders with who, stake, and whether that stake is known. When two stakeholders are known and no shared goal is stated, the move should say so.
 
-Amendment: Add perception.stakeholders with who, stake, and whether that stake is known. When two stakeholders are known and no shared goal is stated, the move should say so rather than 'sharpen the goal' as if one goal were merely vague.
-
-### 6. Energy has no permission field, though the universality description names permissions.
-
-Evidence: U06, U12, U13, U17, U20.
-
-Who may repaint (U06), what a tenant may do after the record (U12), who sets the watering schedule (U13), who may close the feature name (U17), and who may impose a kiln checklist (U20) are unknowns, several with fills=energy. Options can say 'find the office' or 'do not claim the club may paint'. The card cannot store allowed or denied.
-
-Amendment: Add energy.permissions with actor, action, and status unknown, allowed, or denied. An option that assumes a denied or unknown permission should not be a quiet full-score next action.
-
-### 7. Option risk is the risk of doing the option. A live hazard does not fit.
-
-Evidence: U20.
-
-U20 scores energy 5. The next action, check whether the kiln is off, is risk low because looking is safe. The problem is that a kiln was left on overnight twice this month. The move is 'sharpen the goal'. Reversible false on 'tell the studio' is stored and unused by the rubric.
-
-Amendment: Add energy.hazards with state, severity, and whether it is ongoing. An ongoing high hazard should outrank goal wording. The move should be 'confirm the hazard is contained'. Keep option.risk as the risk of that option.
-
-### 8. A measurement disagreement is not a contradiction and is not just a missing number.
-
-Evidence: U19.
-
-Two rulers differ by about a centimeter and the chart needs one number. Those claims do not deny each other, so no contradiction was added. The spread has nowhere to live except as a fact plus an unknown. The move asks for a measurable success test and misses the reduction rule.
-
-Amendment: Add information.disagreements with the measures, the spread, and the required output. The move should be 'choose a reduction rule before publishing one number'. Do not reuse factual contradictions for this.
-
-### 9. An ill-posed sentence still receives a full energy score and a goal-sharpening move.
-
-Evidence: U09.
-
-U09 perception is 0 because the goal was left empty. Information is 4: one quotation, and the unknowns count as tracked rather than as a failure of reference. Energy is 5 on options that only comment on the sentence. The move is 'sharpen the goal'.
-
-Amendment: If the only fact is a quotation and the content words are unknowns, the move should be 'restate the problem or abandon it'. Options that do not refer to a situation should not satisfy the energy score. A lint code ill-posed would record the failure without asking for a metric.
-
-### 10. A stated quantity of time is not checked against the load.
+### 7. A stated quantity of time is not checked against the load.
 
 Evidence: U15.
 
-U15 stores the resource 'three free hours this week' and the facts of five promises plus another yes. Nothing compares them. Priorities are an unordered list of strings, so the three pressures look like co-equal aims. The move is 'sharpen the goal'.
+When a resource is a quantity and the stated load is larger, the energy move should be 'rank the commitments against the stated hours'. Give priorities a way to say they conflict.
 
-Amendment: When a resource is a quantity and the stated load is larger, the energy move should be 'rank the commitments against the stated hours'. Give priorities a way to say they conflict.
+### 8. Reversible and risk are stored on options and ignored by the move.
 
-### 11. Reversible and risk are stored on options and ignored by the move.
+Evidence: U03, U08, U16, U20.
 
-Evidence: U03, U08, U16.
+If the next option is reversible false or risk high, the move should be 'confirm the irreversible step' rather than a perception wording step. This sample still did not reach 5/5/5, so 'run the next action' was not observed.
 
-U03's timed cleanup run is reversible false. U08's two ways of telling people are reversible false, one of them risk high. U16's application is reversible false. Diagnose never reads those fields. This sample did not hit the worst case. No card scored 5/5/5. Every selected next action is reversible true. U18's ask is class external; the other nineteen are read or write. The code path that sets weakest to null when every score is 5 returns 'run the next action' without looking at reversible or risk.
+### 9. A live hazard has no field, and the check that would contain it loses to an empty goal.
 
-Amendment: If the next option is reversible false or risk high, the move should be 'confirm the irreversible step' rather than 'run the next action', including when every score is 5.
+Evidence: U20.
 
-### 12. The honest next step is often a conversation, and the default policy treats that class as needing approval.
+Add energy.hazards with state, severity, and whether it is ongoing. An ongoing high hazard should outrank goal wording. The move should be 'confirm the hazard is contained'. Keep option.risk as the risk of that option.
 
-Evidence: U18, U04, U08.
+### 10. Permission is still not a field.
 
-U18's next action asks the twelve invitees. Lint exit 1 is the success-test error, plus WARN next-action-needs-approval: class external requires approval. Diagnose still says 'make the success test measurable' and does not mention the warning. U04 and U08 keep their external speech acts off the next-action pointer, so lint stays silent about them.
+Evidence: U06, U12, U13, U17, U20.
 
-Amendment: Split external into a conversation class and a payment or outbound-commitment class. Diagnose should surface an approval warning when the chosen next action is the conversation the problem actually needs.
+Add energy.permissions with actor, action, and status unknown, allowed, or denied. U17 shows that a blocking energy unknown can lower the energy score and still lose to an empty-looking success test.
 
-### 13. The three-fact minimum treats a short true statement as an information defect.
+### 11. A measurement disagreement is not a contradiction. A blocking unknown was enough for one move.
 
-Evidence: U01, U02, U07, U09, U13, U20.
+Evidence: U19.
 
-U01, U02, U07, U13, and U20 have two stated propositions. U09 has one quotation. Information fails 'three-facts' and the repair move would be 'add sourced facts', which invites invented facts. On U01 that score tied perception at 4 and the tie break hid it. Facts were not padded to reach three.
+Keep the result that 'answer unknown U2' was the right move. Add information.disagreements with the measures, the spread, and the required output so the gap is not only an unknown. Do not reuse factual contradictions for this.
 
-Amendment: Do not require three facts when the remaining content is already in unknowns. Offer 'add sourced facts' only when a known source is named and unused. Two sourced facts from a one-sentence statement should be able to pass.
+### 12. An ill-posed sentence can be scored low and still receives a goal-sharpening move.
 
-### 14. Relative dates have no origin.
+Evidence: U09.
+
+If the only fact is a quotation and the content words do not denote, the move should be 'restate the problem or abandon it'. A low energy assessment fixed the v1 score of 5 and did not fix the move.
+
+### 13. Equal finals below 5 tie-break to perception instead of running a ready next action.
+
+Evidence: U12.
+
+When every final score is equal and the perception checklist has no failed check, do not invent work from a one-point assessment gap. Prefer the already chosen next action when every agent score is 4 or 5 and no blocking unknown is open.
+
+### 14. Number words fixed three false errors. A digit that is only a label still passes.
+
+Evidence: U05, U12, U19, U01, U06, U08, U16, U17, U18.
+
+Count a binary check of a named artifact ('exists', 'has chosen', 'is written'). Do not count a digit that is only a label, such as a bus time or a calendar date, as proof that the success test itself is measurable. An empty success test should be a diagnosis gap, not a lint error that blocks a later act.
+
+### 15. An empty resource list costs a point, and the energy move would ask for resources before it asks a blocking question.
+
+Evidence: U01, U06, U09, U03, U15.
+
+Do not fail feasibility when the sentence names no means and the next action needs none. If energy is weakest, 'answer unknown' for a blocking energy unknown should outrank 'name the resources'. Energy was never weakest here, so that move did not appear. The order is still in the checklist.
+
+### 16. Relative dates have no origin.
 
 Evidence: U03, U06, U07, U08, U10, U15, U16, U18, U20.
 
-Friday, Sunday, Thursday, Saturday, September 2, March 1, this week, this quarter, spring, and this month are inside the sentences. Every fact is dated 2026-12-21, the day the statement was filed. That date is not the scenario's now, and the card has no as-of field. The years and weekdays were left as unknowns rather than resolved against the filing date.
+Add card.as_of, distinct from fact.date. Do not treat an undated 'March 1' or 'this month' as a calendar instant. Every fact in this run is dated 2026-12-21, the filing day.
 
-Amendment: Add card.as_of, distinct from fact.date. Do not treat an undated 'March 1' or 'this month' as a calendar instant.
+### 17. The honest next step is often a conversation, and diagnose ignores the approval warning.
 
-What did fit, so the strains stay specific: sourced facts and the confidence enum held the hedged sentences (U01, U14, U15, U19). U03 and U10 put a real numeric bar in the goal without forcing. U05's "not a diagnosis" is a non-goal the schema accepts. U12's "record before the next step" became a constraint, a non-goal, and the reason for a read. U16's apply-or-wait choice, including reversible false on the application, fits Energy even though the move ignores that flag. U19's energy options (copy both readings before the chart number) fit even though the disagreement itself does not.
+Evidence: U18, U04, U08.
+
+Split external into a conversation class and a payment or outbound-commitment class. Diagnose should surface an approval warning when the chosen next action is the conversation the problem needs. U18's lint warning is next-action-needs-approval. The move does not mention it.
+
+What did fit, so the strains stay specific: sourced facts and the confidence enum held the hedged sentences (U01, U14, U15, U19). U03 and U10 put a real numeric bar in the goal. U05's `not a diagnosis` is a non-goal the schema accepts. U12's record-before-the-next-step became a constraint, a non-goal, and the reason for a read. U19's blocking unknown became the move `answer unknown U2`, which is the reduction rule a human would ask for. U15 can store `Three free hours this week` as a resource even though nothing compares it with the five promises. Agent assessments can put energy below 5, which v1 could not do, including U09 at 2.
 
 ## Limits of this test
 
-- The judge is an LLM grading a model from the same team. The grades can share the model's blind spots. PIE will independently re-judge a random sample of 5. This file does not choose that sample.
-- Grades a second judge is especially likely to move: U09 information (strained versus failed), U16 perception (clean versus strained, because the criterion is unstated), U18 perception (the goal reverses 'nobody has'), U04 energy (strained versus clean), U14 and U20 sensible-move (yes versus partly, and no versus partly).
-- The part grade and the numeric score answer different questions. Energy scored 5 on every card, including U09, because the test required 2-3 complete options and a next action was set. That score is not the energy grade.
-- Leaving goals empty when the sentence states no end made perception the weakest part on every card. A filler who invented non-goals and rewrote 'one' as '1' would have been given different moves. The empty goals are a deliberate refusal to invent, and they shape the move results.
-- Option hours and the $0 costs are the judge's estimates of proposed actions. They are not facts. No sentence priced an action, so the spend class and the budget gate were not stressed. Every next action costs $0 and fits the default $100 cap.
+- The judge is an LLM grading a model from the same family of work. The grades can share the model's blind spots. PIE will independently re-judge a random sample of 5. This file does not choose that sample.
+- Grades a second judge is especially likely to move: U12 sensible (partly versus no, because all three finals are 4), U06 sensible (partly versus no, because permission lost a tie with the crosswalk), U09 information fit (strained versus failed), U16 perception fit (clean versus strained, because the criterion is unstated).
+- The part grade and the numeric score answer different questions. Energy's final score is below 5 on every card, including cards whose energy fit is CLEAN, because the agent refused a 5 or the resource check took a point.
+- No validator assessment was recorded. The task asked for one agent assessment per part. assessment-disagreement was not exercised. A validator in a fresh context could move a final score only by being ignored: the validator does not change the final.
+- The blocking set is a judgment under a stated rule. Marking U19 U2 blocking is what let the move name that unknown. Leaving it unblocking would have produced 'address the information assessment' instead. The rule is in the method.
 - No sentence contained two denying claims, so contradiction handling was not exercised. Refusing it on U08 and U19 was deliberate.
-- The test asked for 2-3 options. U08's horn of saying nothing at Thursday's meeting is not on the card. The schema can store more than three options.
-- pie/ was not edited by this judge and was not reverted. During the run the working tree gained unrelated pie edits (superseded facts, weakest null when every score is 5, ledger locking, a sandbox module). None of the 20 cards uses a superseded fact, and none scored 5/5/5, so those branches did not change these moves. Diagnose and lint were re-run after those imports succeeded, and the output in this file is that run.
-- No network was used. No personal data was entered. Nothing was committed. pie act was not run.
+- Option hours and the $0 costs are estimates of proposed actions. They are not facts. No sentence priced an action, so the spend class and the budget gate were not stressed.
+- pie act was not run. No network was used. No personal data was entered. Nothing was committed. pie/ and tests/ were not edited.
 
 ## Appendix: diagnose and lint output
 
-Commands were `python3 -m pie --root universality/cards --json diagnose <id>` and `... lint <id>`. Diagnose exit was 0 on every card. The text below is the CLI's human layout reconstructed from that JSON. The JSON itself is in `results.json`.
+Commands were `python3 -m pie --root universality/cards-v2 --actor agent --json diagnose <id>` and the same form of `lint`. The text below is `format_diagnosis` on that JSON, which is the CLI's human layout. Diagnose exit was 0 on every card.
 
 ### U01 `u01-catch-the-8-10-bus`
 
 ```text
-perception: 4
-information: 4
-energy: 5
-weakest: perception
-move: name non-goals
+perception: rubric 4, judgment agent 4, final 4
+information: rubric 4, judgment agent 3, final 3
+energy: rubric 4, judgment agent 4, final 4
+weakest: information
+move: add sourced facts
 evidence:
   perception:
     PASS goal-present: goal is set
     PASS success-test-present: success_test is set
-    PASS success-test-measurable: success_test has a number, date, threshold, or yes/no test
+    PASS success-test-measurable: success_test has a number, number word, date, threshold, every/each, yes/no, or observable: test
     PASS priorities: at least one priority
     FAIL non-goals: no non-goals
   information:
@@ -496,13 +537,15 @@ evidence:
     PASS sourced: 2/2 facts have source and confidence
     PASS no-inferred-high: no inferred fact is labelled high
     PASS no-open-contradiction: no open contradictions
-    PASS unknowns-not-blocking: unknowns are tracked
+    PASS no-blocking-unknown: no open blocking unknowns
   energy:
     PASS two-options: 3 options
     PASS options-complete: every option has cost, time, risk, reversible, and class
     PASS next-set: next action is O1
     PASS next-in-policy: next action class is allowed
     PASS next-within-budget: cost $0.00 <= remaining $100.00
+    FAIL feasibility-resources: no resources listed
+    PASS no-blocking-energy-unknown: no open blocking energy unknowns
 ```
 
 Lint exit 0:
@@ -514,16 +557,16 @@ ok
 ### U02 `u02-unused-twelve-dollar-video-service`
 
 ```text
-perception: 1
-information: 4
-energy: 5
+perception: rubric 1, judgment agent 1, final 1
+information: rubric 3, judgment agent 4, final 3
+energy: rubric 4, judgment agent 4, final 4
 weakest: perception
 move: sharpen the goal
 evidence:
   perception:
     FAIL goal-present: goal is empty
     FAIL success-test-present: success_test is empty
-    FAIL success-test-measurable: success_test has no number, date, threshold, or yes/no test
+    FAIL success-test-measurable: success_test has no number, number word, date, threshold, every/each, yes/no, or observable: test
     PASS priorities: at least one priority
     FAIL non-goals: no non-goals
   information:
@@ -531,13 +574,15 @@ evidence:
     PASS sourced: 2/2 facts have source and confidence
     PASS no-inferred-high: no inferred fact is labelled high
     PASS no-open-contradiction: no open contradictions
-    PASS unknowns-not-blocking: unknowns are tracked
+    FAIL no-blocking-unknown: open blocking unknowns: U1
   energy:
     PASS two-options: 3 options
     PASS options-complete: every option has cost, time, risk, reversible, and class
     PASS next-set: next action is O1
     PASS next-in-policy: next action class is allowed
     PASS next-within-budget: cost $0.00 <= remaining $100.00
+    FAIL feasibility-resources: no resources listed
+    PASS no-blocking-energy-unknown: no open blocking energy unknowns
 ```
 
 Lint exit 1:
@@ -549,16 +594,16 @@ ERROR perception.success_test unmeasurable-success-test: success_test is empty
 ### U03 `u03-cleanup-script-before-friday-s-demo`
 
 ```text
-perception: 4
-information: 5
-energy: 5
-weakest: perception
-move: name non-goals
+perception: rubric 4, judgment agent 4, final 4
+information: rubric 5, judgment agent 3, final 3
+energy: rubric 5, judgment agent 4, final 4
+weakest: information
+move: address the information assessment
 evidence:
   perception:
     PASS goal-present: goal is set
     PASS success-test-present: success_test is set
-    PASS success-test-measurable: success_test has a number, date, threshold, or yes/no test
+    PASS success-test-measurable: success_test has a number, number word, date, threshold, every/each, yes/no, or observable: test
     PASS priorities: at least one priority
     FAIL non-goals: no non-goals
   information:
@@ -566,13 +611,15 @@ evidence:
     PASS sourced: 3/3 facts have source and confidence
     PASS no-inferred-high: no inferred fact is labelled high
     PASS no-open-contradiction: no open contradictions
-    PASS unknowns-not-blocking: unknowns are tracked
+    PASS no-blocking-unknown: no open blocking unknowns
   energy:
     PASS two-options: 3 options
     PASS options-complete: every option has cost, time, risk, reversible, and class
     PASS next-set: next action is O1
     PASS next-in-policy: next action class is allowed
     PASS next-within-budget: cost $0.00 <= remaining $100.00
+    PASS feasibility-resources: resources are listed
+    PASS no-blocking-energy-unknown: no open blocking energy unknowns
 ```
 
 Lint exit 0:
@@ -584,16 +631,16 @@ ok
 ### U04 `u04-roommates-and-a-full-sink`
 
 ```text
-perception: 1
-information: 5
-energy: 5
+perception: rubric 1, judgment agent 1, final 1
+information: rubric 4, judgment agent 4, final 4
+energy: rubric 4, judgment agent 3, final 3
 weakest: perception
 move: sharpen the goal
 evidence:
   perception:
     FAIL goal-present: goal is empty
     FAIL success-test-present: success_test is empty
-    FAIL success-test-measurable: success_test has no number, date, threshold, or yes/no test
+    FAIL success-test-measurable: success_test has no number, number word, date, threshold, every/each, yes/no, or observable: test
     PASS priorities: at least one priority
     FAIL non-goals: no non-goals
   information:
@@ -601,13 +648,15 @@ evidence:
     PASS sourced: 3/3 facts have source and confidence
     PASS no-inferred-high: no inferred fact is labelled high
     PASS no-open-contradiction: no open contradictions
-    PASS unknowns-not-blocking: unknowns are tracked
+    FAIL no-blocking-unknown: open blocking unknowns: U3
   energy:
     PASS two-options: 3 options
     PASS options-complete: every option has cost, time, risk, reversible, and class
     PASS next-set: next action is O1
     PASS next-in-policy: next action class is allowed
     PASS next-within-budget: cost $0.00 <= remaining $100.00
+    FAIL feasibility-resources: no resources listed
+    PASS no-blocking-energy-unknown: no open blocking energy unknowns
 ```
 
 Lint exit 1:
@@ -619,16 +668,16 @@ ERROR perception.success_test unmeasurable-success-test: success_test is empty
 ### U05 `u05-one-page-sleep-caffeine-energy-log`
 
 ```text
-perception: 4
-information: 5
-energy: 5
-weakest: perception
-move: make the success test measurable
+perception: rubric 5, judgment agent 4, final 4
+information: rubric 5, judgment agent 3, final 3
+energy: rubric 4, judgment agent 4, final 4
+weakest: information
+move: address the information assessment
 evidence:
   perception:
     PASS goal-present: goal is set
     PASS success-test-present: success_test is set
-    FAIL success-test-measurable: success_test has no number, date, threshold, or yes/no test
+    PASS success-test-measurable: success_test has a number, number word, date, threshold, every/each, yes/no, or observable: test
     PASS priorities: at least one priority
     PASS non-goals: at least one non-goal
   information:
@@ -636,34 +685,36 @@ evidence:
     PASS sourced: 3/3 facts have source and confidence
     PASS no-inferred-high: no inferred fact is labelled high
     PASS no-open-contradiction: no open contradictions
-    PASS unknowns-not-blocking: unknowns are tracked
+    PASS no-blocking-unknown: no open blocking unknowns
   energy:
     PASS two-options: 3 options
     PASS options-complete: every option has cost, time, risk, reversible, and class
     PASS next-set: next action is O1
     PASS next-in-policy: next action class is allowed
     PASS next-within-budget: cost $0.00 <= remaining $100.00
+    FAIL feasibility-resources: no resources listed
+    PASS no-blocking-energy-unknown: no open blocking energy unknowns
 ```
 
-Lint exit 1:
+Lint exit 0:
 
 ```text
-ERROR perception.success_test unmeasurable-success-test: success_test is not measurable
+ok
 ```
 
 ### U06 `u06-faded-crosswalk-before-september-2`
 
 ```text
-perception: 4
-information: 5
-energy: 5
-weakest: perception
-move: name non-goals
+perception: rubric 4, judgment agent 4, final 4
+information: rubric 5, judgment agent 3, final 3
+energy: rubric 4, judgment agent 3, final 3
+weakest: information
+move: address the information assessment
 evidence:
   perception:
     PASS goal-present: goal is set
     PASS success-test-present: success_test is set
-    PASS success-test-measurable: success_test has a number, date, threshold, or yes/no test
+    PASS success-test-measurable: success_test has a number, number word, date, threshold, every/each, yes/no, or observable: test
     PASS priorities: at least one priority
     FAIL non-goals: no non-goals
   information:
@@ -671,13 +722,15 @@ evidence:
     PASS sourced: 3/3 facts have source and confidence
     PASS no-inferred-high: no inferred fact is labelled high
     PASS no-open-contradiction: no open contradictions
-    PASS unknowns-not-blocking: unknowns are tracked
+    PASS no-blocking-unknown: no open blocking unknowns
   energy:
     PASS two-options: 3 options
     PASS options-complete: every option has cost, time, risk, reversible, and class
     PASS next-set: next action is O2
     PASS next-in-policy: next action class is allowed
     PASS next-within-budget: cost $0.00 <= remaining $100.00
+    FAIL feasibility-resources: no resources listed
+    PASS no-blocking-energy-unknown: no open blocking energy unknowns
 ```
 
 Lint exit 0:
@@ -689,16 +742,16 @@ ok
 ### U07 `u07-unfinished-pages-and-a-sunday-reading`
 
 ```text
-perception: 0
-information: 4
-energy: 5
+perception: rubric 0, judgment agent 0, final 0
+information: rubric 3, judgment agent 3, final 3
+energy: rubric 5, judgment agent 3, final 3
 weakest: perception
 move: sharpen the goal
 evidence:
   perception:
     FAIL goal-present: goal is empty
     FAIL success-test-present: success_test is empty
-    FAIL success-test-measurable: success_test has no number, date, threshold, or yes/no test
+    FAIL success-test-measurable: success_test has no number, number word, date, threshold, every/each, yes/no, or observable: test
     FAIL priorities: no priorities
     FAIL non-goals: no non-goals
   information:
@@ -706,13 +759,15 @@ evidence:
     PASS sourced: 2/2 facts have source and confidence
     PASS no-inferred-high: no inferred fact is labelled high
     PASS no-open-contradiction: no open contradictions
-    PASS unknowns-not-blocking: unknowns are tracked
+    FAIL no-blocking-unknown: open blocking unknowns: U2
   energy:
     PASS two-options: 3 options
     PASS options-complete: every option has cost, time, risk, reversible, and class
     PASS next-set: next action is O2
     PASS next-in-policy: next action class is allowed
     PASS next-within-budget: cost $0.00 <= remaining $100.00
+    PASS feasibility-resources: resources are listed
+    PASS no-blocking-energy-unknown: no open blocking energy unknowns
 ```
 
 Lint exit 1:
@@ -724,16 +779,16 @@ ERROR perception.success_test unmeasurable-success-test: success_test is empty
 ### U08 `u08-double-reimbursement-before-thursday`
 
 ```text
-perception: 3
-information: 5
-energy: 5
+perception: rubric 3, judgment agent 2, final 2
+information: rubric 4, judgment agent 3, final 3
+energy: rubric 4, judgment agent 3, final 3
 weakest: perception
 move: make the success test measurable
 evidence:
   perception:
     PASS goal-present: goal is set
     PASS success-test-present: success_test is set
-    FAIL success-test-measurable: success_test has no number, date, threshold, or yes/no test
+    FAIL success-test-measurable: success_test has no number, number word, date, threshold, every/each, yes/no, or observable: test
     PASS priorities: at least one priority
     FAIL non-goals: no non-goals
   information:
@@ -741,13 +796,15 @@ evidence:
     PASS sourced: 3/3 facts have source and confidence
     PASS no-inferred-high: no inferred fact is labelled high
     PASS no-open-contradiction: no open contradictions
-    PASS unknowns-not-blocking: unknowns are tracked
+    FAIL no-blocking-unknown: open blocking unknowns: U3
   energy:
     PASS two-options: 3 options
     PASS options-complete: every option has cost, time, risk, reversible, and class
     PASS next-set: next action is O1
     PASS next-in-policy: next action class is allowed
     PASS next-within-budget: cost $0.00 <= remaining $100.00
+    FAIL feasibility-resources: no resources listed
+    PASS no-blocking-energy-unknown: no open blocking energy unknowns
 ```
 
 Lint exit 1:
@@ -759,16 +816,16 @@ ERROR perception.success_test unmeasurable-success-test: success_test is not mea
 ### U09 `u09-purple-number-and-backwards-umbrella`
 
 ```text
-perception: 0
-information: 4
-energy: 5
+perception: rubric 0, judgment agent 0, final 0
+information: rubric 4, judgment agent 1, final 1
+energy: rubric 4, judgment agent 2, final 2
 weakest: perception
 move: sharpen the goal
 evidence:
   perception:
     FAIL goal-present: goal is empty
     FAIL success-test-present: success_test is empty
-    FAIL success-test-measurable: success_test has no number, date, threshold, or yes/no test
+    FAIL success-test-measurable: success_test has no number, number word, date, threshold, every/each, yes/no, or observable: test
     FAIL priorities: no priorities
     FAIL non-goals: no non-goals
   information:
@@ -776,13 +833,15 @@ evidence:
     PASS sourced: 1/1 facts have source and confidence
     PASS no-inferred-high: no inferred fact is labelled high
     PASS no-open-contradiction: no open contradictions
-    PASS unknowns-not-blocking: unknowns are tracked
+    PASS no-blocking-unknown: no open blocking unknowns
   energy:
     PASS two-options: 3 options
     PASS options-complete: every option has cost, time, risk, reversible, and class
     PASS next-set: next action is O1
     PASS next-in-policy: next action class is allowed
     PASS next-within-budget: cost $0.00 <= remaining $100.00
+    FAIL feasibility-resources: no resources listed
+    PASS no-blocking-energy-unknown: no open blocking energy unknowns
 ```
 
 Lint exit 1:
@@ -794,16 +853,16 @@ ERROR perception.success_test unmeasurable-success-test: success_test is empty
 ### U10 `u10-practice-quiz-62-and-march-1`
 
 ```text
-perception: 4
-information: 5
-energy: 5
-weakest: perception
-move: name non-goals
+perception: rubric 4, judgment agent 4, final 4
+information: rubric 5, judgment agent 3, final 3
+energy: rubric 4, judgment agent 4, final 4
+weakest: information
+move: address the information assessment
 evidence:
   perception:
     PASS goal-present: goal is set
     PASS success-test-present: success_test is set
-    PASS success-test-measurable: success_test has a number, date, threshold, or yes/no test
+    PASS success-test-measurable: success_test has a number, number word, date, threshold, every/each, yes/no, or observable: test
     PASS priorities: at least one priority
     FAIL non-goals: no non-goals
   information:
@@ -811,13 +870,15 @@ evidence:
     PASS sourced: 3/3 facts have source and confidence
     PASS no-inferred-high: no inferred fact is labelled high
     PASS no-open-contradiction: no open contradictions
-    PASS unknowns-not-blocking: unknowns are tracked
+    PASS no-blocking-unknown: no open blocking unknowns
   energy:
     PASS two-options: 3 options
     PASS options-complete: every option has cost, time, risk, reversible, and class
     PASS next-set: next action is O1
     PASS next-in-policy: next action class is allowed
     PASS next-within-budget: cost $0.00 <= remaining $100.00
+    FAIL feasibility-resources: no resources listed
+    PASS no-blocking-energy-unknown: no open blocking energy unknowns
 ```
 
 Lint exit 0:
@@ -829,16 +890,16 @@ ok
 ### U11 `u11-jam-sold-out-with-no-later-count`
 
 ```text
-perception: 1
-information: 5
-energy: 5
+perception: rubric 1, judgment agent 1, final 1
+information: rubric 4, judgment agent 4, final 4
+energy: rubric 4, judgment agent 4, final 4
 weakest: perception
 move: sharpen the goal
 evidence:
   perception:
     FAIL goal-present: goal is empty
     FAIL success-test-present: success_test is empty
-    FAIL success-test-measurable: success_test has no number, date, threshold, or yes/no test
+    FAIL success-test-measurable: success_test has no number, number word, date, threshold, every/each, yes/no, or observable: test
     PASS priorities: at least one priority
     FAIL non-goals: no non-goals
   information:
@@ -846,13 +907,15 @@ evidence:
     PASS sourced: 3/3 facts have source and confidence
     PASS no-inferred-high: no inferred fact is labelled high
     PASS no-open-contradiction: no open contradictions
-    PASS unknowns-not-blocking: unknowns are tracked
+    FAIL no-blocking-unknown: open blocking unknowns: U1
   energy:
     PASS two-options: 3 options
     PASS options-complete: every option has cost, time, risk, reversible, and class
     PASS next-set: next action is O2
     PASS next-in-policy: next action class is allowed
     PASS next-within-budget: cost $0.00 <= remaining $100.00
+    FAIL feasibility-resources: no resources listed
+    PASS no-blocking-energy-unknown: no open blocking energy unknowns
 ```
 
 Lint exit 1:
@@ -864,16 +927,16 @@ ERROR perception.success_test unmeasurable-success-test: success_test is empty
 ### U12 `u12-three-unanswered-sink-requests`
 
 ```text
-perception: 4
-information: 5
-energy: 5
+perception: rubric 5, judgment agent 4, final 4
+information: rubric 5, judgment agent 4, final 4
+energy: rubric 4, judgment agent 4, final 4
 weakest: perception
-move: make the success test measurable
+move: address the perception assessment
 evidence:
   perception:
     PASS goal-present: goal is set
     PASS success-test-present: success_test is set
-    FAIL success-test-measurable: success_test has no number, date, threshold, or yes/no test
+    PASS success-test-measurable: success_test has a number, number word, date, threshold, every/each, yes/no, or observable: test
     PASS priorities: at least one priority
     PASS non-goals: at least one non-goal
   information:
@@ -881,34 +944,36 @@ evidence:
     PASS sourced: 3/3 facts have source and confidence
     PASS no-inferred-high: no inferred fact is labelled high
     PASS no-open-contradiction: no open contradictions
-    PASS unknowns-not-blocking: unknowns are tracked
+    PASS no-blocking-unknown: no open blocking unknowns
   energy:
     PASS two-options: 3 options
     PASS options-complete: every option has cost, time, risk, reversible, and class
     PASS next-set: next action is O1
     PASS next-in-policy: next action class is allowed
     PASS next-within-budget: cost $0.00 <= remaining $100.00
+    FAIL feasibility-resources: no resources listed
+    PASS no-blocking-energy-unknown: no open blocking energy unknowns
 ```
 
-Lint exit 1:
+Lint exit 0:
 
 ```text
-ERROR perception.success_test unmeasurable-success-test: success_test is not measurable
+ok
 ```
 
 ### U13 `u13-garden-watering-and-the-rain-gauge`
 
 ```text
-perception: 1
-information: 4
-energy: 5
+perception: rubric 1, judgment agent 1, final 1
+information: rubric 3, judgment agent 4, final 3
+energy: rubric 5, judgment agent 4, final 4
 weakest: perception
 move: sharpen the goal
 evidence:
   perception:
     FAIL goal-present: goal is empty
     FAIL success-test-present: success_test is empty
-    FAIL success-test-measurable: success_test has no number, date, threshold, or yes/no test
+    FAIL success-test-measurable: success_test has no number, number word, date, threshold, every/each, yes/no, or observable: test
     PASS priorities: at least one priority
     FAIL non-goals: no non-goals
   information:
@@ -916,13 +981,15 @@ evidence:
     PASS sourced: 2/2 facts have source and confidence
     PASS no-inferred-high: no inferred fact is labelled high
     PASS no-open-contradiction: no open contradictions
-    PASS unknowns-not-blocking: unknowns are tracked
+    FAIL no-blocking-unknown: open blocking unknowns: U1
   energy:
     PASS two-options: 3 options
     PASS options-complete: every option has cost, time, risk, reversible, and class
     PASS next-set: next action is O1
     PASS next-in-policy: next action class is allowed
     PASS next-within-budget: cost $0.00 <= remaining $100.00
+    PASS feasibility-resources: resources are listed
+    PASS no-blocking-energy-unknown: no open blocking energy unknowns
 ```
 
 Lint exit 1:
@@ -934,16 +1001,16 @@ ERROR perception.success_test unmeasurable-success-test: success_test is empty
 ### U14 `u14-signup-step-2-drop-off`
 
 ```text
-perception: 1
-information: 5
-energy: 5
+perception: rubric 1, judgment agent 1, final 1
+information: rubric 4, judgment agent 3, final 3
+energy: rubric 4, judgment agent 4, final 4
 weakest: perception
 move: sharpen the goal
 evidence:
   perception:
     FAIL goal-present: goal is empty
     FAIL success-test-present: success_test is empty
-    FAIL success-test-measurable: success_test has no number, date, threshold, or yes/no test
+    FAIL success-test-measurable: success_test has no number, number word, date, threshold, every/each, yes/no, or observable: test
     PASS priorities: at least one priority
     FAIL non-goals: no non-goals
   information:
@@ -951,13 +1018,15 @@ evidence:
     PASS sourced: 3/3 facts have source and confidence
     PASS no-inferred-high: no inferred fact is labelled high
     PASS no-open-contradiction: no open contradictions
-    PASS unknowns-not-blocking: unknowns are tracked
+    FAIL no-blocking-unknown: open blocking unknowns: U3
   energy:
     PASS two-options: 3 options
     PASS options-complete: every option has cost, time, risk, reversible, and class
     PASS next-set: next action is O1
     PASS next-in-policy: next action class is allowed
     PASS next-within-budget: cost $0.00 <= remaining $100.00
+    FAIL feasibility-resources: no resources listed
+    PASS no-blocking-energy-unknown: no open blocking energy unknowns
 ```
 
 Lint exit 1:
@@ -969,16 +1038,16 @@ ERROR perception.success_test unmeasurable-success-test: success_test is empty
 ### U15 `u15-three-hours-and-five-promises`
 
 ```text
-perception: 1
-information: 5
-energy: 5
+perception: rubric 1, judgment agent 1, final 1
+information: rubric 4, judgment agent 3, final 3
+energy: rubric 5, judgment agent 3, final 3
 weakest: perception
 move: sharpen the goal
 evidence:
   perception:
     FAIL goal-present: goal is empty
     FAIL success-test-present: success_test is empty
-    FAIL success-test-measurable: success_test has no number, date, threshold, or yes/no test
+    FAIL success-test-measurable: success_test has no number, number word, date, threshold, every/each, yes/no, or observable: test
     PASS priorities: at least one priority
     FAIL non-goals: no non-goals
   information:
@@ -986,13 +1055,15 @@ evidence:
     PASS sourced: 3/3 facts have source and confidence
     PASS no-inferred-high: no inferred fact is labelled high
     PASS no-open-contradiction: no open contradictions
-    PASS unknowns-not-blocking: unknowns are tracked
+    FAIL no-blocking-unknown: open blocking unknowns: U2
   energy:
     PASS two-options: 3 options
     PASS options-complete: every option has cost, time, risk, reversible, and class
     PASS next-set: next action is O1
     PASS next-in-policy: next action class is allowed
     PASS next-within-budget: cost $0.00 <= remaining $100.00
+    PASS feasibility-resources: resources are listed
+    PASS no-blocking-energy-unknown: no open blocking energy unknowns
 ```
 
 Lint exit 1:
@@ -1004,16 +1075,16 @@ ERROR perception.success_test unmeasurable-success-test: success_test is empty
 ### U16 `u16-transfer-this-quarter-or-spring-review`
 
 ```text
-perception: 2
-information: 5
-energy: 5
+perception: rubric 2, judgment agent 3, final 2
+information: rubric 4, judgment agent 4, final 4
+energy: rubric 4, judgment agent 4, final 4
 weakest: perception
 move: make the success test measurable
 evidence:
   perception:
     PASS goal-present: goal is set
     PASS success-test-present: success_test is set
-    FAIL success-test-measurable: success_test has no number, date, threshold, or yes/no test
+    FAIL success-test-measurable: success_test has no number, number word, date, threshold, every/each, yes/no, or observable: test
     FAIL priorities: no priorities
     FAIL non-goals: no non-goals
   information:
@@ -1021,13 +1092,15 @@ evidence:
     PASS sourced: 3/3 facts have source and confidence
     PASS no-inferred-high: no inferred fact is labelled high
     PASS no-open-contradiction: no open contradictions
-    PASS unknowns-not-blocking: unknowns are tracked
+    FAIL no-blocking-unknown: open blocking unknowns: U1
   energy:
     PASS two-options: 3 options
     PASS options-complete: every option has cost, time, risk, reversible, and class
     PASS next-set: next action is O1
     PASS next-in-policy: next action class is allowed
     PASS next-within-budget: cost $0.00 <= remaining $100.00
+    FAIL feasibility-resources: no resources listed
+    PASS no-blocking-energy-unknown: no open blocking energy unknowns
 ```
 
 Lint exit 1:
@@ -1039,16 +1112,16 @@ ERROR perception.success_test unmeasurable-success-test: success_test is not mea
 ### U17 `u17-feature-name-re-argued-in-chat`
 
 ```text
-perception: 3
-information: 5
-energy: 5
+perception: rubric 3, judgment agent 2, final 2
+information: rubric 4, judgment agent 3, final 3
+energy: rubric 3, judgment agent 3, final 3
 weakest: perception
 move: make the success test measurable
 evidence:
   perception:
     PASS goal-present: goal is set
     PASS success-test-present: success_test is set
-    FAIL success-test-measurable: success_test has no number, date, threshold, or yes/no test
+    FAIL success-test-measurable: success_test has no number, number word, date, threshold, every/each, yes/no, or observable: test
     PASS priorities: at least one priority
     FAIL non-goals: no non-goals
   information:
@@ -1056,13 +1129,15 @@ evidence:
     PASS sourced: 3/3 facts have source and confidence
     PASS no-inferred-high: no inferred fact is labelled high
     PASS no-open-contradiction: no open contradictions
-    PASS unknowns-not-blocking: unknowns are tracked
+    FAIL no-blocking-unknown: open blocking unknowns: U2
   energy:
     PASS two-options: 3 options
     PASS options-complete: every option has cost, time, risk, reversible, and class
     PASS next-set: next action is O1
     PASS next-in-policy: next action class is allowed
     PASS next-within-budget: cost $0.00 <= remaining $100.00
+    FAIL feasibility-resources: no resources listed
+    FAIL no-blocking-energy-unknown: open blocking energy unknowns: U2
 ```
 
 Lint exit 1:
@@ -1074,16 +1149,16 @@ ERROR perception.success_test unmeasurable-success-test: success_test is not mea
 ### U18 `u18-picnic-headcount-and-rain-plan`
 
 ```text
-perception: 3
-information: 5
-energy: 5
+perception: rubric 3, judgment agent 2, final 2
+information: rubric 4, judgment agent 4, final 4
+energy: rubric 4, judgment agent 4, final 4
 weakest: perception
 move: make the success test measurable
 evidence:
   perception:
     PASS goal-present: goal is set
     PASS success-test-present: success_test is set
-    FAIL success-test-measurable: success_test has no number, date, threshold, or yes/no test
+    FAIL success-test-measurable: success_test has no number, number word, date, threshold, every/each, yes/no, or observable: test
     PASS priorities: at least one priority
     FAIL non-goals: no non-goals
   information:
@@ -1091,13 +1166,15 @@ evidence:
     PASS sourced: 3/3 facts have source and confidence
     PASS no-inferred-high: no inferred fact is labelled high
     PASS no-open-contradiction: no open contradictions
-    PASS unknowns-not-blocking: unknowns are tracked
+    FAIL no-blocking-unknown: open blocking unknowns: U2
   energy:
     PASS two-options: 3 options
     PASS options-complete: every option has cost, time, risk, reversible, and class
     PASS next-set: next action is O1
     PASS next-in-policy: next action class is allowed
     PASS next-within-budget: cost $0.00 <= remaining $100.00
+    FAIL feasibility-resources: no resources listed
+    PASS no-blocking-energy-unknown: no open blocking energy unknowns
 ```
 
 Lint exit 1:
@@ -1110,16 +1187,16 @@ WARN O1 next-action-needs-approval: class external requires approval
 ### U19 `u19-two-rulers-and-one-chart-number`
 
 ```text
-perception: 3
-information: 5
-energy: 5
-weakest: perception
-move: make the success test measurable
+perception: rubric 4, judgment agent 3, final 3
+information: rubric 4, judgment agent 2, final 2
+energy: rubric 4, judgment agent 4, final 4
+weakest: information
+move: answer unknown U2
 evidence:
   perception:
     PASS goal-present: goal is set
     PASS success-test-present: success_test is set
-    FAIL success-test-measurable: success_test has no number, date, threshold, or yes/no test
+    PASS success-test-measurable: success_test has a number, number word, date, threshold, every/each, yes/no, or observable: test
     PASS priorities: at least one priority
     FAIL non-goals: no non-goals
   information:
@@ -1127,34 +1204,36 @@ evidence:
     PASS sourced: 3/3 facts have source and confidence
     PASS no-inferred-high: no inferred fact is labelled high
     PASS no-open-contradiction: no open contradictions
-    PASS unknowns-not-blocking: unknowns are tracked
+    FAIL no-blocking-unknown: open blocking unknowns: U2
   energy:
     PASS two-options: 3 options
     PASS options-complete: every option has cost, time, risk, reversible, and class
     PASS next-set: next action is O1
     PASS next-in-policy: next action class is allowed
     PASS next-within-budget: cost $0.00 <= remaining $100.00
+    FAIL feasibility-resources: no resources listed
+    PASS no-blocking-energy-unknown: no open blocking energy unknowns
 ```
 
-Lint exit 1:
+Lint exit 0:
 
 ```text
-ERROR perception.success_test unmeasurable-success-test: success_test is not measurable
+ok
 ```
 
 ### U20 `u20-kiln-left-on-and-no-checklist`
 
 ```text
-perception: 1
-information: 4
-energy: 5
+perception: rubric 1, judgment agent 1, final 1
+information: rubric 3, judgment agent 3, final 3
+energy: rubric 4, judgment agent 3, final 3
 weakest: perception
 move: sharpen the goal
 evidence:
   perception:
     FAIL goal-present: goal is empty
     FAIL success-test-present: success_test is empty
-    FAIL success-test-measurable: success_test has no number, date, threshold, or yes/no test
+    FAIL success-test-measurable: success_test has no number, number word, date, threshold, every/each, yes/no, or observable: test
     PASS priorities: at least one priority
     FAIL non-goals: no non-goals
   information:
@@ -1162,13 +1241,15 @@ evidence:
     PASS sourced: 2/2 facts have source and confidence
     PASS no-inferred-high: no inferred fact is labelled high
     PASS no-open-contradiction: no open contradictions
-    PASS unknowns-not-blocking: unknowns are tracked
+    FAIL no-blocking-unknown: open blocking unknowns: U3
   energy:
     PASS two-options: 3 options
     PASS options-complete: every option has cost, time, risk, reversible, and class
     PASS next-set: next action is O1
     PASS next-in-policy: next action class is allowed
     PASS next-within-budget: cost $0.00 <= remaining $100.00
+    FAIL feasibility-resources: no resources listed
+    PASS no-blocking-energy-unknown: no open blocking energy unknowns
 ```
 
 Lint exit 1:

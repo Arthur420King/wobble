@@ -68,6 +68,11 @@ def blank_card(problem_id: str, title: str, created: str) -> dict[str, Any]:
             "next_action": None,
         },
         "diagnosis": None,
+        "assessments": {
+            "perception": [],
+            "information": [],
+            "energy": [],
+        },
         "history": [],
     }
 
@@ -212,6 +217,7 @@ def add_unknown(
     question: str,
     fills: str,
     actor: str,
+    blocking: bool = False,
 ) -> dict[str, Any]:
     question = question.strip()
     fills = fills.strip().lower()
@@ -225,9 +231,84 @@ def add_unknown(
         "id": next_id(card["information"]["unknowns"], "U"),
         "question": question,
         "fills": fills,
+        "blocking": bool(blocking),
+        "status": "open",
     }
     card["information"]["unknowns"].append(unknown)
-    _record(root, card, actor, "unknown_added", {"id": unknown["id"], "question": question, "fills": fills})
+    _record(
+        root,
+        card,
+        actor,
+        "unknown_added",
+        {
+            "id": unknown["id"],
+            "question": question,
+            "fills": fills,
+            "blocking": unknown["blocking"],
+        },
+    )
+    save_card(root, card)
+    return card
+
+
+def resolve_unknown(
+    root: Path,
+    problem_id: str,
+    unknown_id: str,
+    note: str,
+    actor: str,
+) -> dict[str, Any]:
+    note = note.strip()
+    if not note:
+        raise PieError("note is required", 1)
+    card = load_card(root, problem_id)
+    item = find_by_id(card["information"]["unknowns"], unknown_id, "unknown")
+    if unknown_is_resolved(item):
+        raise PieError(f"unknown {unknown_id} is already resolved", 1)
+    item["status"] = "resolved"
+    item["note"] = note
+    _record(root, card, actor, "unknown_resolved", {"id": unknown_id, "note": note})
+    save_card(root, card)
+    return card
+
+
+def add_assessment(
+    root: Path,
+    problem_id: str,
+    part: str,
+    score: int,
+    why: str,
+    cites: list[str],
+    actor: str,
+) -> dict[str, Any]:
+    """Append one judgment. Earlier judgments on the same part stay on the card."""
+    part = part.strip().lower()
+    if part not in FILLS_VALUES:
+        allowed = ", ".join(FILLS_VALUES)
+        raise PieError(f"part must be one of {allowed}", 1)
+    if isinstance(score, bool) or not isinstance(score, int) or score < 0 or score > 5:
+        raise PieError("score must be an integer from 0 to 5", 1)
+    if actor not in {"agent", "validator"}:
+        raise PieError("assess actor must be agent or validator", 2)
+    why = why.strip()
+    cleaned = [str(cite).strip() for cite in cites if str(cite).strip()]
+    card = load_card(root, problem_id)
+    bucket = _assessment_lists(card, create=True)
+    entry = {
+        "score": score,
+        "why": why,
+        "cites": cleaned,
+        "actor": actor,
+        "ts": utc_now(),
+    }
+    bucket[part].append(entry)
+    _record(
+        root,
+        card,
+        actor,
+        "assessed",
+        {"part": part, "score": score, "why": why, "cites": cleaned},
+    )
     save_card(root, card)
     return card
 
@@ -415,6 +496,65 @@ def unknown_is_well_formed(unknown: dict[str, Any]) -> bool:
     return bool(question) and fills in FILLS_VALUES
 
 
+def unknown_is_blocking(unknown: dict[str, Any]) -> bool:
+    """Missing ``blocking`` is false, so cards written before the field still load."""
+    return unknown.get("blocking") is True
+
+
+def unknown_is_resolved(unknown: dict[str, Any]) -> bool:
+    """Missing status is open. Only an explicit resolved status closes an unknown."""
+    return str(unknown.get("status") or "open").strip().lower() == "resolved"
+
+
+def unknown_fills(unknown: dict[str, Any]) -> str:
+    return str(unknown.get("fills") or "").strip().lower()
+
+
+def cite_ids(card: dict[str, Any]) -> set[str]:
+    """Ids a judgment may cite: facts (including superseded), unknowns, contradictions, options."""
+    found: set[str] = set()
+    info = card.get("information") or {}
+    energy = card.get("energy") or {}
+    for key in ("facts", "unknowns", "contradictions"):
+        for item in info.get(key) or []:
+            if isinstance(item, dict) and str(item.get("id") or "").strip():
+                found.add(str(item["id"]))
+    for item in energy.get("options") or []:
+        if isinstance(item, dict) and str(item.get("id") or "").strip():
+            found.add(str(item["id"]))
+    return found
+
+
+def assessment_lists(card: dict[str, Any]) -> dict[str, list[Any]]:
+    raw = card.get("assessments")
+    if not isinstance(raw, dict):
+        raw = {}
+    lists: dict[str, list[Any]] = {}
+    for part in FILLS_VALUES:
+        items = raw.get(part)
+        lists[part] = items if isinstance(items, list) else []
+    return lists
+
+
+def latest_assessment(card: dict[str, Any], part: str, actor: str) -> dict[str, Any] | None:
+    found: dict[str, Any] | None = None
+    for item in assessment_lists(card).get(part, []):
+        if isinstance(item, dict) and item.get("actor") == actor:
+            found = item
+    return found
+
+
+def assessment_score(item: dict[str, Any] | None) -> int | None:
+    if not item:
+        return None
+    score = item.get("score")
+    if isinstance(score, bool) or not isinstance(score, int):
+        return None
+    if score < 0 or score > 5:
+        return None
+    return score
+
+
 def option_is_complete(option: dict[str, Any]) -> bool:
     if not isinstance(option, dict):
         return False
@@ -524,7 +664,9 @@ def format_text(card: dict[str, Any]) -> str:
     unknowns = card["information"]["unknowns"]
     lines.append("  unknowns:" if unknowns else "  unknowns: (none)")
     for unknown in unknowns:
-        lines.append(f"    {unknown['id']} [{unknown.get('fills')}] {unknown.get('question')}")
+        lines.append(
+            f"    {unknown['id']} [{unknown.get('fills')}]{_unknown_mark(unknown)} {unknown.get('question')}"
+        )
     contras = card["information"]["contradictions"]
     lines.append("  contradictions:" if contras else "  contradictions: (none)")
     for item in contras:
@@ -570,8 +712,10 @@ def format_text(card: dict[str, Any]) -> str:
         )
         lines.append(f"  weakest: {weakest_text(diagnosis)}")
         lines.append(f"  move: {diagnosis.get('move')}")
+        lines.extend(_judgment_lines(diagnosis, "  "))
     else:
         lines.append("  (not diagnosed)")
+    lines.extend(_assessment_lines(card, "  "))
     lines.append("")
     return "\n".join(lines)
 
@@ -607,7 +751,10 @@ def format_markdown(card: dict[str, Any]) -> str:
         lines.append("- facts: (none)")
     lines.append("")
     for unknown in card["information"]["unknowns"]:
-        lines.append(f"- unknown `{unknown['id']}` fills {unknown.get('fills')}: {unknown.get('question')}")
+        lines.append(
+            f"- unknown `{unknown['id']}` fills {unknown.get('fills')}{_unknown_mark(unknown)}: "
+            f"{unknown.get('question')}"
+        )
     for item in card["information"]["contradictions"]:
         lines.append(
             f"- contradiction `{item['id']}` ({item.get('status')}): {item.get('a')} <> {item.get('b')}"
@@ -638,8 +785,10 @@ def format_markdown(card: dict[str, Any]) -> str:
         )
         lines.append(f"- weakest: {weakest_text(diagnosis)}")
         lines.append(f"- move: {diagnosis.get('move')}")
+        lines.extend(_judgment_lines(diagnosis, "- "))
     else:
         lines.append("- (not diagnosed)")
+    lines.extend(_assessment_lines(card, "- "))
     lines.append("")
     return "\n".join(lines)
 
@@ -700,7 +849,10 @@ def format_report(
     if unknowns:
         lines.append("Unknowns:")
         for unknown in unknowns:
-            lines.append(f"- `{unknown.get('id')}` fills {unknown.get('fills')}: {unknown.get('question')}")
+            lines.append(
+                f"- `{unknown.get('id')}` fills {unknown.get('fills')}{_unknown_mark(unknown)}: "
+                f"{unknown.get('question')}"
+            )
     else:
         lines.append("Unknowns: none listed.")
     open_items = [
@@ -883,6 +1035,85 @@ def _clean_number(value: float) -> int | float:
     if scaled == int(scaled):
         return int(scaled)
     return scaled
+
+
+def _assessment_lists(card: dict[str, Any], create: bool) -> dict[str, list[Any]]:
+    raw = card.get("assessments")
+    if not isinstance(raw, dict):
+        raw = {}
+        if create:
+            card["assessments"] = raw
+    lists: dict[str, list[Any]] = {}
+    for part in FILLS_VALUES:
+        items = raw.get(part)
+        if not isinstance(items, list):
+            items = []
+            if create:
+                raw[part] = items
+        lists[part] = items
+    return lists
+
+
+def _unknown_mark(unknown: dict[str, Any]) -> str:
+    bits: list[str] = []
+    if unknown.get("blocking") is True:
+        bits.append("blocking")
+    if str(unknown.get("status") or "").strip().lower() == "resolved":
+        bits.append("resolved")
+    if not bits:
+        return ""
+    return " " + ",".join(bits)
+
+
+def _judgment_lines(diagnosis: dict[str, Any], prefix: str) -> list[str]:
+    rubric = diagnosis.get("rubric")
+    if not isinstance(rubric, dict):
+        return []
+    lines = [
+        "{prefix}rubric: perception={p} information={i} energy={e}".format(
+            prefix=prefix,
+            p=rubric.get("perception"),
+            i=rubric.get("information"),
+            e=rubric.get("energy"),
+        )
+    ]
+    judgment = diagnosis.get("judgment") if isinstance(diagnosis.get("judgment"), dict) else {}
+    disagrees = diagnosis.get("validator_disagrees") if isinstance(diagnosis.get("validator_disagrees"), dict) else {}
+    for part in FILLS_VALUES:
+        entry = judgment.get(part) if isinstance(judgment.get(part), dict) else {}
+        agent = entry.get("agent")
+        validator = entry.get("validator")
+        if agent is None and validator is None:
+            continue
+        bits = []
+        if agent is not None:
+            bits.append(f"agent {agent}")
+        if validator is not None:
+            bits.append(f"validator {validator}")
+        note = ""
+        if agent is not None and validator is not None:
+            note = " validator disagrees" if disagrees.get(part) else " validator agrees"
+        elif validator is not None:
+            note = " validator not applied"
+        lines.append(f"{prefix}judgment {part}: {', '.join(bits)}{note}")
+    return lines
+
+
+def _assessment_lines(card: dict[str, Any], prefix: str) -> list[str]:
+    lists = assessment_lists(card)
+    if not any(lists[part] for part in FILLS_VALUES):
+        return []
+    lines = [f"{prefix}assessments:"]
+    for part in FILLS_VALUES:
+        for item in lists[part]:
+            if not isinstance(item, dict):
+                continue
+            cites = ",".join(str(cite) for cite in item.get("cites") or [])
+            lines.append(
+                f"{prefix}  {part} {item.get('actor')} {item.get('score')}: {item.get('why')}"
+                + (f" [{cites}]" if cites else "")
+            )
+    return lines
 
 
 def _or_empty(value: str) -> str:

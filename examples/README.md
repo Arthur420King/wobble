@@ -10,7 +10,7 @@ python3 -m pie diagnose bakery-weekend-slump
 python3 -m pie show bakery-weekend-slump
 ```
 
-Each card was built with the CLI. Timestamps were then set to a fixed fictional clock so the files do not depend on when they were generated. The stored `diagnosis` is the output of `pie diagnose` under `policy.example.json` (also the default when `policy.json` is absent): $20 per action, $100 total.
+Each card was built with the CLI. Timestamps were then set to a fixed fictional clock so the files do not depend on when they were generated. The stored `diagnosis` is the output of an earlier `pie diagnose` under `policy.example.json` (also the default when `policy.json` is absent): $20 per action, $100 total. A fresh `pie diagnose` keeps the same scores on these three cards. They already list resources, and none of their unknowns is `blocking`. The fresh evidence line is `no-blocking-unknown` rather than `unknowns-not-blocking`, and the diagnosis object also carries `rubric`, `judgment`, and `final`.
 
 ## family-loan-vs-promo
 
