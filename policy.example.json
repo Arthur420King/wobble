@@ -1,0 +1,8 @@
+{
+  "per_action_cap_usd": 20,
+  "total_cap_usd": 100,
+  "allowed_classes": ["read", "write", "spend", "external"],
+  "requires_approval_classes": ["spend", "external"],
+  "forbidden_classes": [],
+  "allowlist_domains": []
+}
