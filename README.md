@@ -1,4 +1,6 @@
-# PIE Solver
+# Wobble
+
+Find the shaky leg before your agent stands on it. Wobble is built on the PIE method: Perception, Information, Energy. The OpenClaw skill is `pie-solver` and the command is `pie`.
 
 PIE Solver turns a problem into one card with three parts, scores which part is weakest, and gates one next action.
 
