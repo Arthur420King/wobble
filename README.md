@@ -8,6 +8,19 @@ PIE Solver turns a problem into one card with three parts, scores which part is 
 
 The program records and gates. It does not spend money, send messages, or use the network. Python 3.11+ standard library only.
 
+
+## Use it from OpenClaw
+
+1. Put `pie` on PATH: `pip install -e .` inside a virtual environment (`python3 -m venv .venv && . .venv/bin/activate`).
+2. Install the skill into an agent: `openclaw skills install ./skills/pie-solver --agent <agent-id>`.
+3. Run the demo prompts in `examples/openclaw-demo/`: `task.md` first, then `validator.md` in a new session on a different model, then `followup.md` back in the first session:
+
+```bash
+openclaw agent --agent <agent-id> --session-key agent:<agent-id>:pie-demo --message-file examples/openclaw-demo/task.md
+```
+
+The sandbox steps need the OpenShell setup below and `PIE_SANDBOX` / `OPENSHELL_BIN` set. `examples/openclaw-demo/card.json` and `ledger.jsonl` are the output of a recorded run (invented bakery data).
+
 ## 60-second quickstart
 
 From this directory:
