@@ -2,7 +2,7 @@
 
 Find the shaky leg before your agent stands on it. Wobble is built on the PIE method: Perception, Information, Energy. The OpenClaw skill is `pie-solver` and the command is `pie`.
 
-PIE Solver turns a problem into one card with three parts, scores which part is weakest, and gates one next action.
+Wobble turns a problem into one card with three parts, scores which part is weakest, and gates one next action.
 
 - **Perception** is direction: goal, success test, priorities, non-goals. Weak means drifting.
 - **Information** is knowledge: facts with a source and a confidence, unknowns, contradictions, constraints. Weak means confused.
